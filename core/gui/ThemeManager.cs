@@ -348,6 +348,14 @@ namespace MeGUI.core.gui
                 p = table.Palette;
             }
 
+            protected override void OnRenderToolStripBorder(ToolStripRenderEventArgs e)
+            {
+                // the menu bar and the tool bars have no border line (it was a light line under the menu in dark mode);
+                // the drop-down menus keep theirs
+                if (e.ToolStrip is ToolStripDropDown)
+                    base.OnRenderToolStripBorder(e);
+            }
+
             protected override void OnRenderItemText(ToolStripItemTextRenderEventArgs e)
             {
                 e.TextColor = e.Item.Enabled ? p.Text : p.TextDim;
