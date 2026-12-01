@@ -23,7 +23,6 @@ using System;
 using System.ComponentModel;
 using System.Windows.Forms;
 
-using MeGUI.core.gui;
 using MeGUI.core.util;
 
 namespace MeGUI
@@ -52,7 +51,6 @@ namespace MeGUI
 		public ProgressWindow()
         {
             InitializeComponent();
-            BuildModernLayout();
             isUserClosing = true;
             bIsSuspended = false;
 
@@ -61,32 +59,6 @@ namespace MeGUI
             
             if (OSInfo.IsWindows7OrNewer)
                 taskbarProgress = (ITaskbarList3)new ProgressTaskbar();
-        }
-
-        /// <summary>
-        /// Windows 11 settings look (see ModernDialog). The controls are only moved: names and events are unchanged.
-        /// The Suspend and Abort buttons go to the footer, the status bar stays at the bottom.
-        /// </summary>
-        private void BuildModernLayout()
-        {
-            ModernDialog d = new ModernDialog(this);
-            d.Section("Progress");
-            SettingsCard c1 = d.Card();
-            c1.AddRow("Current / Total length", null, new RoundedBox(positionInClip, d.S(90), d.S(32)), new RoundedBox(positionInClipTotal, d.S(90), d.S(32)));
-            c1.AddRow("Current / Total frames", null, new RoundedBox(currentVideoFrame, d.S(90), d.S(32)), new RoundedBox(totalVideoFrame, d.S(90), d.S(32)));
-            c1.AddRow("Current / Estimated filesize", null, new RoundedBox(currentFileSize, d.S(90), d.S(32)), new RoundedBox(estimatedFileSize, d.S(90), d.S(32)));
-            c1.AddRow("Current / Average speed", null, new RoundedBox(currentFPS, d.S(90), d.S(32)), new RoundedBox(overallFPS, d.S(90), d.S(32)));
-            c1.AddRow("Elapsed / Remaining time", null, new RoundedBox(timeElapsed, d.S(90), d.S(32)), new RoundedBox(totalTime, d.S(90), d.S(32)));
-            progress.Height = d.S(12);
-            c1.AddRow("Progress", null, d.Wide(progress, 220));
-            d.Section("Job");
-            SettingsCard c2 = d.Card();
-            c2.AddRow("Priority", null, d.Wide(priority, 160));
-            d.Finish(null, 520, btnSuspend, abortButton);
-            // the status bar (job name and status) stays below the footer
-            statusStrip1.Dock = DockStyle.Bottom;
-            Controls.Add(statusStrip1);
-            ClientSize = new System.Drawing.Size(ClientSize.Width, ClientSize.Height + statusStrip1.Height);
         }
 
         /// <summary>

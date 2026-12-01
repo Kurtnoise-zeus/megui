@@ -266,7 +266,6 @@ namespace MeGUI.core.gui
         private sealed class Row
         {
             public string Title;
-            public Label TitleLabel;
             public string Description;
             public bool Sub;
             public Control Left;
@@ -282,11 +281,6 @@ namespace MeGUI.core.gui
         private readonly List<Row> rows = new List<Row>();
         private readonly float scale;
         private Font descriptionFont;
-
-        // expander: the first row is a header which shows or hides the rows under it
-        private Row headerRow;
-        private bool expanded = true;
-        private readonly List<Control> untabbed = new List<Control>();
 
         public SettingsCard(float scale)
         {
@@ -312,91 +306,6 @@ namespace MeGUI.core.gui
             return AddRow(toggle.Text, description, right.ToArray());
         }
 
-        /// <summary>
-        /// makes the card an expander: call it before the other rows. The header row (title, description and a chevron)
-        /// shows or hides the rows under it when it is clicked.
-        /// </summary>
-        public SettingsCard AddExpanderHeader(string title, string description, bool expanded)
-        {
-            Row row = new Row();
-            row.Title = title;
-            row.Description = description;
-            row.HeaderHeight = string.IsNullOrEmpty(description) ? S(56) : S(64);
-            row.Height = row.HeaderHeight;
-            headerRow = row;
-            this.expanded = expanded;
-            return Add(row);
-        }
-
-        /// <summary>for an expander: raised when the rows are shown or hidden</summary>
-        public event EventHandler ExpandedChanged;
-
-        /// <summary>for an expander: the rows under the header are shown</summary>
-        public bool Expanded
-        {
-            get { return expanded; }
-            set
-            {
-                if (expanded == value)
-                    return;
-                expanded = value;
-                UpdateExpanded();
-            }
-        }
-
-        // the controls of the hidden rows are outside of the card (clipped): no tab stop on them either
-        private void UpdateExpanded()
-        {
-            if (headerRow != null)
-            {
-                if (expanded)
-                {
-                    foreach (Control c in untabbed)
-                        c.TabStop = true;
-                    untabbed.Clear();
-                }
-                else
-                {
-                    foreach (Row r in rows)
-                    {
-                        if (r == headerRow)
-                            continue;
-                        List<Control> all = new List<Control>();
-                        if (r.Left != null) all.Add(r.Left);
-                        all.AddRange(r.Right);
-                        if (r.Wide != null) all.Add(r.Wide);
-                        all.AddRange(r.Aside);
-                        foreach (Control c in all)
-                        {
-                            if (c.TabStop)
-                            {
-                                c.TabStop = false;
-                                untabbed.Add(c);
-                            }
-                        }
-                    }
-                }
-            }
-            PerformLayout();
-            Invalidate();
-            if (ExpandedChanged != null)
-                ExpandedChanged(this, EventArgs.Empty);
-        }
-
-        protected override void OnMouseClick(MouseEventArgs e)
-        {
-            base.OnMouseClick(e);
-            if (headerRow != null && e.Button == MouseButtons.Left && e.Y >= headerRow.Top && e.Y < headerRow.Top + headerRow.HeaderHeight)
-                Expanded = !expanded;
-        }
-
-        protected override void OnMouseMove(MouseEventArgs e)
-        {
-            base.OnMouseMove(e);
-            bool overHeader = headerRow != null && e.Y >= headerRow.Top && e.Y < headerRow.Top + headerRow.HeaderHeight;
-            Cursor = overHeader ? Cursors.Hand : Cursors.Default;
-        }
-
         /// <summary>a row with a title and controls on the right (listed from left to right)</summary>
         public SettingsCard AddRow(string title, string description, params Control[] right)
         {
@@ -407,25 +316,6 @@ namespace MeGUI.core.gui
             row.Height = row.HeaderHeight;
             if (right != null)
                 row.Right.AddRange(right);
-            return Add(row);
-        }
-
-        /// <summary>
-        /// a row whose title is an existing label (not added to the card): its Text, Enabled and Visible
-        /// are followed, so the code which changes the label keeps working
-        /// </summary>
-        public SettingsCard AddLabelRow(Label title, string description, params Control[] right)
-        {
-            Row row = new Row();
-            row.TitleLabel = title;
-            row.Description = description;
-            row.HeaderHeight = string.IsNullOrEmpty(description) ? S(56) : S(64);
-            row.Height = row.HeaderHeight;
-            if (right != null)
-                row.Right.AddRange(right);
-            title.TextChanged += delegate { Invalidate(); };
-            title.EnabledChanged += delegate { Invalidate(); };
-            title.VisibleChanged += delegate { PerformLayout(); };
             return Add(row);
         }
 
@@ -463,7 +353,6 @@ namespace MeGUI.core.gui
             row.Title = title;
             row.Description = description;
             row.Wide = wide;
-            wide.VisibleChanged += delegate { PerformLayout(); };
             if (aside != null)
                 row.Aside.AddRange(aside);
             if (string.IsNullOrEmpty(title))
@@ -481,6 +370,9 @@ namespace MeGUI.core.gui
 
         private SettingsCard Add(Row row)
         {
+            row.Top = 0;
+            foreach (Row existing in rows)
+                row.Top += existing.Height;
             rows.Add(row);
 
             List<Control> controls = new List<Control>();
@@ -497,51 +389,9 @@ namespace MeGUI.core.gui
                 Controls.Add(c);
             }
 
-            ComputeTops();
-            if (headerRow != null && !expanded && row != headerRow)
-            {
-                foreach (Control c in controls)
-                {
-                    if (c.TabStop)
-                    {
-                        c.TabStop = false;
-                        untabbed.Add(c);
-                    }
-                }
-            }
+            Height = row.Top + row.Height;
             PerformLayout();
             return this;
-        }
-
-        // a row whose title label is hidden by the code takes no room
-        private bool Collapsed(Row row)
-        {
-            if (headerRow != null && !expanded && row != headerRow)
-                return true;
-            if (row.TitleLabel != null)
-                return !row.TitleLabel.Visible;
-            // a big control without a title which the code hides (a track bar...): no room while it is hidden
-            // (when the card itself is hidden, e.g. on another tab, Visible is false for all the controls)
-            return row.Wide != null && string.IsNullOrEmpty(row.Title) && Visible && !row.Wide.Visible;
-        }
-
-        protected override void OnVisibleChanged(EventArgs e)
-        {
-            base.OnVisibleChanged(e);
-            PerformLayout();
-        }
-
-        private void ComputeTops()
-        {
-            int top = 0;
-            foreach (Row r in rows)
-            {
-                r.Top = top;
-                if (!Collapsed(r))
-                    top += r.Height;
-            }
-            if (Height != top)
-                Height = top;
         }
         #endregion
 
@@ -550,7 +400,6 @@ namespace MeGUI.core.gui
             // positions are computed here, the anchors / docks of the controls are not used
             int pad = S(16);
             int gap = S(8);
-            ComputeTops();
             foreach (Row row in rows)
             {
                 if (row.Left != null)
@@ -592,12 +441,6 @@ namespace MeGUI.core.gui
                     }
                 }
             }
-            Invalidate();
-        }
-
-        protected override void OnEnabledChanged(EventArgs e)
-        {
-            base.OnEnabledChanged(e);
             Invalidate();
         }
 
@@ -662,8 +505,6 @@ namespace MeGUI.core.gui
             bool first = true;
             foreach (Row row in rows)
             {
-                if (Collapsed(row))
-                    continue;
                 if (!first)
                 {
                     using (Pen sep = new Pen(line))
@@ -671,33 +512,17 @@ namespace MeGUI.core.gui
                 }
                 first = false;
 
-                if (row == headerRow)
-                {
-                    // chevron: up when the rows are shown, down when they are hidden
-                    int cx = Width - S(28);
-                    int cy = row.Top + row.HeaderHeight / 2;
-                    int w = S(5);
-                    int h = S(3);
-                    int sign = expanded ? -1 : 1;
-                    g.SmoothingMode = SmoothingMode.AntiAlias;
-                    using (Pen chevron = new Pen(p.Text, Math.Max(1.5f, S(2) * 0.75f)))
-                        g.DrawLines(chevron, new Point[] { new Point(cx - w, cy - sign * h), new Point(cx, cy + sign * h), new Point(cx + w, cy - sign * h) });
-                    g.SmoothingMode = SmoothingMode.Default;
-                }
-
-                string title = row.TitleLabel != null ? row.TitleLabel.Text : row.Title;
-                Color titleColor = Enabled && (row.TitleLabel == null || row.TitleLabel.Enabled) ? p.Text : p.TextDim;
-                if (string.IsNullOrEmpty(title))
+                if (string.IsNullOrEmpty(row.Title))
                     continue;
                 int x = S(18) + (row.Sub ? S(34) : 0);
                 int width = Math.Max(0, (row.TextRight > 0 ? row.TextRight : Width - S(16)) - x);
                 if (string.IsNullOrEmpty(row.Description))
                 {
-                    TextRenderer.DrawText(g, title, Font, new Rectangle(x, row.Top, width, row.HeaderHeight), titleColor, flags);
+                    TextRenderer.DrawText(g, row.Title, Font, new Rectangle(x, row.Top, width, row.HeaderHeight), p.Text, flags);
                 }
                 else
                 {
-                    TextRenderer.DrawText(g, title, Font, new Rectangle(x, row.Top + S(10), width, S(22)), titleColor, flags);
+                    TextRenderer.DrawText(g, row.Title, Font, new Rectangle(x, row.Top + S(10), width, S(22)), p.Text, flags);
                     TextRenderer.DrawText(g, row.Description, descriptionFont, new Rectangle(x, row.Top + S(33), width, S(20)), p.TextDim, flags);
                 }
             }
@@ -723,7 +548,7 @@ namespace MeGUI.core.gui
         }
 
         /// <summary>a section title; the cards added after it belong to it</summary>
-        public Label AddSection(string title, Font font)
+        public void AddSection(string title, Font font)
         {
             Label label = new Label();
             label.Text = title;
@@ -734,7 +559,6 @@ namespace MeGUI.core.gui
             label.UseMnemonic = false;
             label.Font = font;
             Controls.Add(label);
-            return label;
         }
 
         public SettingsCard AddCard()
@@ -1102,29 +926,16 @@ namespace MeGUI.core.gui
         protected override void OnPaint(PaintEventArgs pevent)
         {
             Graphics g = pevent.Graphics;
-            // the first opaque background behind the button (a transparent parent would clear to black)
-            Color outside = ThemeManager.Palette.Window;
-            for (Control parent = Parent; parent != null; parent = parent.Parent)
-            {
-                if (parent.BackColor.A == 255)
-                {
-                    outside = parent.BackColor;
-                    break;
-                }
-            }
+            Color outside = Parent != null ? Parent.BackColor : ThemeManager.Palette.Window;
             g.Clear(outside);
 
-            // a button which is not styled (light theme, no ModernDialog): the colours of the palette
-            bool unstyled = UseVisualStyleBackColor || BackColor.A < 255;
-            ThemePalette pal = ThemeManager.Palette;
-            bool darkTheme = ThemeManager.IsDark;
-            Color back = unstyled ? ThemeManager.Blend(pal.Surface, pal.Text, darkTheme ? 0.08 : 0.02) : BackColor;
+            Color back = BackColor;
             if (Enabled && pressed)
-                back = unstyled ? ThemeManager.Blend(pal.Surface, pal.Text, 0.10) : (FlatAppearance.MouseDownBackColor.IsEmpty ? back : FlatAppearance.MouseDownBackColor);
+                back = FlatAppearance.MouseDownBackColor.IsEmpty ? back : FlatAppearance.MouseDownBackColor;
             else if (Enabled && hot)
-                back = unstyled ? ThemeManager.Blend(pal.Surface, pal.Text, 0.14) : (FlatAppearance.MouseOverBackColor.IsEmpty ? back : FlatAppearance.MouseOverBackColor);
-            Color border = unstyled ? ThemeManager.Blend(pal.Surface, pal.Text, 0.18) : (FlatAppearance.BorderColor.IsEmpty ? back : FlatAppearance.BorderColor);
-            Color text = unstyled ? pal.Text : ForeColor;
+                back = FlatAppearance.MouseOverBackColor.IsEmpty ? back : FlatAppearance.MouseOverBackColor;
+            Color border = FlatAppearance.BorderColor.IsEmpty ? back : FlatAppearance.BorderColor;
+            Color text = ForeColor;
             if (!Enabled)
             {
                 back = ThemeManager.Blend(outside, back, 0.5);
@@ -1156,121 +967,6 @@ namespace MeGUI.core.gui
                 using (Pen pen = new Pen(Color.FromArgb(160, ForeColor)))
                     g.DrawPath(pen, focus);
             }
-        }
-    }
-
-    /// <summary>
-    /// A rounded frame around a text box or a numeric box (their own border is square and cannot be changed):
-    /// the control keeps its name, events and value, it is only placed inside the frame without its border.
-    /// </summary>
-    public class RoundedBox : Panel
-    {
-        private readonly Control inner;
-
-        public RoundedBox(Control control, int width, int height)
-        {
-            inner = control;
-            SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
-            TextBox text = control as TextBox;
-            if (text != null)
-                text.BorderStyle = BorderStyle.None;
-            NumericUpDown number = control as NumericUpDown;
-            if (number != null)
-                number.BorderStyle = BorderStyle.None;
-            control.Dock = DockStyle.None;
-            control.Anchor = AnchorStyles.Top | AnchorStyles.Left;
-            Controls.Add(control);
-            Size = new Size(width, height);
-            Margin = control.Margin;
-            control.BackColorChanged += delegate { Invalidate(); };
-            control.GotFocus += delegate { Invalidate(); };
-            control.LostFocus += delegate { Invalidate(); };
-            control.EnabledChanged += delegate { Invalidate(); };
-            PlaceInner();
-        }
-
-        private void PlaceInner()
-        {
-            int pad = Math.Max(4, Height / 5);
-            inner.Width = Math.Max(10, Width - 2 * pad);
-            inner.Location = new Point(pad, Math.Max(1, (Height - inner.Height) / 2));
-        }
-
-        protected override void OnResize(EventArgs eventargs)
-        {
-            base.OnResize(eventargs);
-            if (inner != null)
-                PlaceInner();
-        }
-
-        protected override void OnPaint(PaintEventArgs e)
-        {
-            Graphics g = e.Graphics;
-            Color outside = ThemeManager.Palette.Window;
-            for (Control parent = Parent; parent != null; parent = parent.Parent)
-            {
-                if (parent.BackColor.A == 255)
-                {
-                    outside = parent.BackColor;
-                    break;
-                }
-            }
-            g.Clear(outside);
-            Color back = inner.BackColor;
-            Color border = inner.Focused ? ThemeManager.Palette.Accent : SettingsDraw.Line(back);
-            if (!inner.Enabled)
-                back = ThemeManager.Blend(outside, back, 0.5);
-            g.SmoothingMode = SmoothingMode.AntiAlias;
-            float radius = Math.Max(3f, Height / 6f);
-            using (GraphicsPath path = SettingsDraw.RoundRect(new RectangleF(0.5f, 0.5f, Width - 1f, Height - 1f), radius))
-            using (SolidBrush fill = new SolidBrush(back))
-            using (Pen pen = new Pen(border))
-            {
-                g.FillPath(fill, path);
-                g.DrawPath(pen, path);
-            }
-            g.SmoothingMode = SmoothingMode.Default;
-        }
-    }
-
-    /// <summary>a progress bar with rounded ends (same Value / Minimum / Maximum as the standard one)</summary>
-    public class RoundedProgressBar : ProgressBar
-    {
-        public RoundedProgressBar()
-        {
-            SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
-        }
-
-        protected override void OnPaint(PaintEventArgs e)
-        {
-            Graphics g = e.Graphics;
-            Color outside = ThemeManager.Palette.Window;
-            for (Control parent = Parent; parent != null; parent = parent.Parent)
-            {
-                if (parent.BackColor.A == 255)
-                {
-                    outside = parent.BackColor;
-                    break;
-                }
-            }
-            g.Clear(outside);
-            ThemePalette pal = ThemeManager.Palette;
-            g.SmoothingMode = SmoothingMode.AntiAlias;
-            float radius = Height / 2f;
-            RectangleF all = new RectangleF(0f, 0f, Width - 1f, Height - 1f);
-            using (GraphicsPath track = SettingsDraw.RoundRect(all, radius))
-            using (SolidBrush trackBrush = new SolidBrush(ThemeManager.Blend(outside, pal.Text, ThemeManager.IsDark ? 0.18 : 0.12)))
-                g.FillPath(trackBrush, track);
-            int range = Math.Max(1, Maximum - Minimum);
-            float width = (Width - 1f) * Math.Max(0, Math.Min(range, Value - Minimum)) / range;
-            if (width >= 1f)
-            {
-                width = Math.Max(width, Height - 1f);
-                using (GraphicsPath fill = SettingsDraw.RoundRect(new RectangleF(0f, 0f, Math.Min(width, Width - 1f), Height - 1f), radius))
-                using (SolidBrush fillBrush = new SolidBrush(ThemeManager.IsDark ? ThemeManager.ProgressFill : pal.Accent))
-                    g.FillPath(fillBrush, fill);
-            }
-            g.SmoothingMode = SmoothingMode.Default;
         }
     }
 }

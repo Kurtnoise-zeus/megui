@@ -24,7 +24,7 @@
             this.positionInClipTotal = new System.Windows.Forms.TextBox();
             this.totalTime = new System.Windows.Forms.TextBox();
             this.progressLabel = new System.Windows.Forms.Label();
-            this.progress = new MeGUI.core.gui.RoundedProgressBar();
+            this.progress = new System.Windows.Forms.ProgressBar();
             this.timeElapsed = new System.Windows.Forms.TextBox();
             this.timeElapsedLabel = new System.Windows.Forms.Label();
             this.overallFPS = new System.Windows.Forms.TextBox();
@@ -40,8 +40,8 @@
             this.actionLabel = new System.Windows.Forms.Label();
             this.priorityLabel = new System.Windows.Forms.Label();
             this.priority = new System.Windows.Forms.ComboBox();
-            this.abortButton = new MeGUI.core.gui.RoundedButton();
-            this.btnSuspend = new MeGUI.core.gui.RoundedButton();
+            this.abortButton = new System.Windows.Forms.Button();
+            this.btnSuspend = new System.Windows.Forms.Button();
             this.groupBox1.SuspendLayout();
             this.statusStrip1.SuspendLayout();
             this.groupBox2.SuspendLayout();
@@ -386,7 +386,7 @@
         private System.Windows.Forms.TextBox timeElapsed;
         private System.Windows.Forms.TextBox totalTime;
         private System.Windows.Forms.Label progressLabel;
-        private MeGUI.core.gui.RoundedProgressBar progress;
+        private System.Windows.Forms.ProgressBar progress;
         private System.Windows.Forms.TextBox positionInClip;
         private System.Windows.Forms.Label currentPositionLabel;
         private System.Windows.Forms.StatusStrip statusStrip1;
@@ -399,8 +399,8 @@
         private System.Windows.Forms.GroupBox groupBox2;
         private System.Windows.Forms.Label priorityLabel;
         private System.Windows.Forms.ComboBox priority;
-        private MeGUI.core.gui.RoundedButton abortButton;
-        private MeGUI.core.gui.RoundedButton btnSuspend;
+        private System.Windows.Forms.Button abortButton;
+        private System.Windows.Forms.Button btnSuspend;
         private System.Windows.Forms.TextBox currentFPS;
         private System.Windows.Forms.Label actionLabel;
     }

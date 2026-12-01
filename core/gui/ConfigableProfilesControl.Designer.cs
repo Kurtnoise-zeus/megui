@@ -48,7 +48,7 @@ namespace MeGUI.core.gui
         /// </summary>
         private void InitializeComponent()
         {
-            this.config = new MeGUI.core.gui.RoundedButton();
+            this.config = new System.Windows.Forms.Button();
             this.SuspendLayout();
             // 
             // config
@@ -79,6 +79,6 @@ namespace MeGUI.core.gui
 
         #endregion
 
-        private MeGUI.core.gui.RoundedButton config;
+        private System.Windows.Forms.Button config;
     }
 }
