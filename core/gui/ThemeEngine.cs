@@ -989,6 +989,10 @@ namespace MeGUI.core.gui
             try
             {
                 SetMenuBackground(menu, dark);
+                if (dark)
+                    AttachMenuLineFixer(form);
+                else
+                    DetachMenuLineFixer(form);
                 foreach (MenuItem item in menu.MenuItems)
                     ApplyMenuItem(item, dark);
                 if (form.IsHandleCreated)
@@ -999,6 +1003,113 @@ namespace MeGUI.core.gui
                 // keep the standard menu
             }
         }
+
+        #region line under the menu bar
+        [DllImport("user32.dll")]
+        private static extern IntPtr GetWindowDC(IntPtr hWnd);
+
+        [DllImport("user32.dll")]
+        private static extern int ReleaseDC(IntPtr hWnd, IntPtr hDC);
+
+        private static readonly ConditionalWeakTable<Form, MenuLineFixer> menuLineFixers = new ConditionalWeakTable<Form, MenuLineFixer>();
+
+        private static void AttachMenuLineFixer(Form form)
+        {
+            MenuLineFixer fixer;
+            if (!menuLineFixers.TryGetValue(form, out fixer))
+                menuLineFixers.Add(form, new MenuLineFixer(form));
+        }
+
+        private static void DetachMenuLineFixer(Form form)
+        {
+            MenuLineFixer fixer;
+            if (menuLineFixers.TryGetValue(form, out fixer))
+            {
+                fixer.Detach();
+                menuLineFixers.Remove(form);
+            }
+        }
+
+        /// <summary>
+        /// Windows draws a light line between a menu bar and the client area, which the menu colour cannot change.
+        /// This paints it with the dark window colour after each non client painting of the form.
+        /// </summary>
+        private sealed class MenuLineFixer : NativeWindow
+        {
+            private const int WM_NCPAINT = 0x0085;
+            private const int WM_NCACTIVATE = 0x0086;
+            private const int WM_UAHDRAWMENU = 0x0091;
+            private const int WM_UAHDRAWMENUITEM = 0x0092;
+            private readonly Form form;
+
+            public MenuLineFixer(Form owner)
+            {
+                form = owner;
+                form.HandleCreated += OnCreated;
+                form.HandleDestroyed += OnDestroyed;
+                if (form.IsHandleCreated)
+                    AssignHandle(form.Handle);
+            }
+
+            public void Detach()
+            {
+                form.HandleCreated -= OnCreated;
+                form.HandleDestroyed -= OnDestroyed;
+                if (Handle != IntPtr.Zero)
+                    ReleaseHandle();
+                if (form.IsHandleCreated && !form.IsDisposed)
+                    DrawMenuBar(form.Handle);
+            }
+
+            private void OnCreated(object sender, EventArgs e)
+            {
+                if (Handle == IntPtr.Zero)
+                    AssignHandle(form.Handle);
+            }
+
+            private void OnDestroyed(object sender, EventArgs e)
+            {
+                if (Handle != IntPtr.Zero)
+                    ReleaseHandle();
+            }
+
+            protected override void WndProc(ref Message m)
+            {
+                base.WndProc(ref m);
+                if ((m.Msg == WM_NCPAINT || m.Msg == WM_NCACTIVATE || m.Msg == WM_UAHDRAWMENU || m.Msg == WM_UAHDRAWMENUITEM)
+                    && IsDark && form.Menu != null && !form.IsDisposed)
+                    PaintLine();
+            }
+
+            private void PaintLine()
+            {
+                IntPtr dc = IntPtr.Zero;
+                try
+                {
+                    dc = GetWindowDC(Handle);
+                    if (dc == IntPtr.Zero)
+                        return;
+                    // the line is the row just above the client area, in window coordinates
+                    Rectangle client = form.RectangleToScreen(form.ClientRectangle);
+                    Rectangle window = form.Bounds;
+                    int x = client.Left - window.Left;
+                    int y = client.Top - window.Top - 1;
+                    using (Graphics g = Graphics.FromHdc(dc))
+                    using (SolidBrush brush = new SolidBrush(Palette.Window))
+                        g.FillRectangle(brush, x, y, client.Width, 1);
+                }
+                catch (Exception)
+                {
+                    // never let a painting problem break the window
+                }
+                finally
+                {
+                    if (dc != IntPtr.Zero)
+                        ReleaseDC(Handle, dc);
+                }
+            }
+        }
+        #endregion
 
         private static void SetMenuBackground(Menu menu, bool dark)
         {
