@@ -316,6 +316,7 @@ namespace MeGUI
             bOriginalSize = false;
             zoomWidth = zoomMaxWidth;
             zoomFactor = 100;
+            zoomWidth = zoomMaxWidth;
             SetZoomButtons();
             SetMaxZoomWidth();
             resize(zoomWidth, showPAR.Checked);
@@ -398,38 +399,30 @@ namespace MeGUI
             int iScreenHeight = oSizeScreen.Height - 2 * SystemInformation.FixedFrameBorderSize.Height;
             int iScreenWidth = oSizeScreen.Width - 2 * SystemInformation.FixedFrameBorderSize.Width;
 
-            // does the video fit into the screen?
-            if ((int)file.VideoInfo.Height + formHeightDelta > iScreenHeight ||
-                (int)file.VideoInfo.Width > iScreenWidth)
-            {
-                Dar d = new Dar(file.VideoInfo.Width, file.VideoInfo.Height);
-                if (showPAR.Checked) d = arChooser.Value ?? d;
+            // Calculate the largest video size that fits the screen,
+            // regardless of whether the source video is smaller or larger.
+            Dar fitAspectRatio = new Dar(file.VideoInfo.Width, file.VideoInfo.Height);
 
-                int height;
-                if ((int)file.VideoInfo.Width > iScreenWidth)
-                {
-                    zoomMaxWidth = iScreenWidth;
-                    height = (int)Math.Round((decimal)zoomMaxWidth / d.AR);
-                    if (height + formHeightDelta > iScreenHeight)
-                    {
-                        height = iScreenHeight - formHeightDelta;
-                        zoomMaxWidth = (int)Math.Round((decimal)height * d.AR);
-                    }
-                }
-                else
-                {
-                    height = iScreenHeight - formHeightDelta;
-                    zoomMaxWidth = (int)Math.Round((decimal)height * d.AR);
-                }
-                videoWindowWidth = zoomMaxWidth;
-                videoWindowHeight = height;
-            }
-            else
+            if (showPAR.Checked)
+                fitAspectRatio = arChooser.Value ?? fitAspectRatio;
+
+            int fitAvailableHeight = Math.Max(1, iScreenHeight - formHeightDelta);
+
+            // First fit to available width
+            zoomMaxWidth = iScreenWidth;
+
+            int fitCalculatedHeight = (int)Math.Round(
+                (decimal)zoomMaxWidth / fitAspectRatio.AR);
+
+            // If the resulting height is too large, fit to available height instead
+            if (fitCalculatedHeight > fitAvailableHeight)
             {
-                zoomMaxWidth = (int)file.VideoInfo.Width;
-                videoWindowWidth = zoomMaxWidth;
-                videoWindowHeight = (int)file.VideoInfo.Height;
+                fitCalculatedHeight = fitAvailableHeight;
+                zoomMaxWidth = (int)Math.Round((decimal)fitCalculatedHeight * fitAspectRatio.AR);
             }
+
+            videoWindowWidth = zoomMaxWidth;
+            videoWindowHeight = fitCalculatedHeight;
 
             if (zoomFactor != 100)
             {
