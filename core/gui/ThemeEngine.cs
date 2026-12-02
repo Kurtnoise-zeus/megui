@@ -123,7 +123,17 @@ namespace MeGUI.core.gui
             {
                 object o;
                 if (!knownForms.TryGetValue(f, out o))
+                {
+                    if (f.IsHandleCreated && f.InvokeRequired)
+                    {
+                        lock (themeLock)
+                        {
+                            if (!knownForms.TryGetValue(f, out o))
+                                knownForms.Add(f, null); // queued once
+                        }
+                    }
                     ThemeWindow(f);
+                }
             }
         }
 
@@ -137,18 +147,44 @@ namespace MeGUI.core.gui
             if (form == null || form.IsDisposed || form is VideoPlayer)
                 return;
 
-            object o;
-            if (!knownForms.TryGetValue(form, out o))
-                knownForms.Add(form, null);
-
-            bool dark = IsDark;
-            if (!dark)
+            // Application.OpenForms lists the windows of all the threads: a control can only be changed by the
+            // thread which created it, so a window of another thread is themed on its own thread
+            if (form.IsHandleCreated && form.InvokeRequired)
             {
-                Memo m;
-                if (!memos.TryGetValue(form, out m) || !m.Applied)
-                    return; // never themed: nothing to undo
+                try
+                {
+                    form.BeginInvoke((MethodInvoker)delegate { ThemeWindowCore(form); });
+                }
+                catch (InvalidOperationException)
+                {
+                    // the window is closing
+                }
+                return;
             }
-            ApplyTree(form, dark);
+            ThemeWindowCore(form);
+        }
+
+        private static readonly object themeLock = new object();
+
+        private static void ThemeWindowCore(Form form)
+        {
+            if (form.IsDisposed)
+                return;
+            lock (themeLock)
+            {
+                object o;
+                if (!knownForms.TryGetValue(form, out o))
+                    knownForms.Add(form, null);
+
+                bool dark = IsDark;
+                if (!dark)
+                {
+                    Memo m;
+                    if (!memos.TryGetValue(form, out m) || !m.Applied)
+                        return; // never themed: nothing to undo
+                }
+                ApplyTree(form, dark);
+            }
         }
 
         private static void UpdateToolStripRenderer()
