@@ -125,6 +125,7 @@ namespace MeGUI
                     case x265Settings.x265PsyTuningModes.FastDecode: sb.Append("--tune fastdecode "); break;
                     case x265Settings.x265PsyTuningModes.ZeroLatency: sb.Append("--tune zerolatency "); break;
                     case x265Settings.x265PsyTuningModes.Grain: sb.Append("--tune grain "); break;
+                    case x265Settings.x265PsyTuningModes.Animation: sb.Append("--tune animation "); break;
                     default: break;
                 }
             }
