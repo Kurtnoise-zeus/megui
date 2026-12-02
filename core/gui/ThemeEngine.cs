@@ -212,7 +212,6 @@ namespace MeGUI.core.gui
             {
                 object o;
                 if (!knownForms.TryGetValue(f, out o))
-                    ThemeWindow(f);
                 {
                     if (f.IsHandleCreated && f.InvokeRequired)
                     {
@@ -237,18 +236,6 @@ namespace MeGUI.core.gui
             if (form == null || form.IsDisposed || form is VideoPlayer)
                 return;
 
-            object o;
-            if (!knownForms.TryGetValue(form, out o))
-                knownForms.Add(form, null);
-
-            bool dark = IsDark;
-            if (!dark)
-            {
-                Memo m;
-                if (!memos.TryGetValue(form, out m) || !m.Applied)
-                    return; // never themed: nothing to undo
-            }
-            ApplyTree(form, dark);
             // Application.OpenForms lists the windows of all the threads: a control can only be changed by the
             // thread which created it, so a window of another thread is themed on its own thread
             if (form.IsHandleCreated && form.InvokeRequired)
