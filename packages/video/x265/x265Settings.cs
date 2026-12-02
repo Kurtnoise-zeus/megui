@@ -38,7 +38,8 @@ namespace MeGUI
           x265PsyTuningModes.SSIM,
           x265PsyTuningModes.ZeroLatency,
           x265PsyTuningModes.FastDecode,
-          x265PsyTuningModes.Grain };
+          x265PsyTuningModes.Grain,
+          x265PsyTuningModes.Animation };
 
         public enum x265PsyTuningModes
         {
@@ -53,7 +54,9 @@ namespace MeGUI
             [EnumTitle("FastDecode")]
             FastDecode,
             [EnumTitle("Grain")]
-            Grain
+            Grain,
+            [EnumTitle("Animation")]
+            Animation
         };
 
         public enum x265PresetLevelModes : int 
