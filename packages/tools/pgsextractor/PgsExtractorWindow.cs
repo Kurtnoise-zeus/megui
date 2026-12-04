@@ -99,6 +99,10 @@ namespace MeGUI.packages.tools.pgsextractor
             this.Text = "PGS Subtitle Extractor (Blu-ray)";
             this.StartPosition = FormStartPosition.CenterParent;
 
+            // the MeGUI icon, like the other windows (this window has no resource file)
+            if (MainForm.Instance != null && MainForm.Instance.Icon != null)
+                this.Icon = MainForm.Instance.Icon;
+
             Label lblInput = new Label();
             lblInput.Text = "Blu-ray folder, playlist (.mpls) or M2TS file(s) (drag && drop is supported):";
             lblInput.AutoSize = true;
