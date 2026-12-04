@@ -25,6 +25,8 @@ using System.Globalization;
 using System.IO;
 using System.Text;
 
+using MeGUI.core.util;
+
 namespace MeGUI
 {
     public enum ResizeFilterType
@@ -184,7 +186,7 @@ namespace MeGUI
                         inputLine += ", info=3";
                     inputLine += ")";
                     if (colormatrix)
-                        inputLine += string.Format("\r\nLoadPlugin(\"" + Path.Combine(MainForm.Instance.Settings.AvisynthPluginsPath, "ColorMatrix.dll") + "\")\r\nColorMatrix(hints=true{0}, threads=0)", interlaced ? ", interlaced=true" : "");
+                        inputLine += string.Format("\r\nLoadPlugin(\"" + FileUtil.GetAviSynthPluginPath("ColorMatrix.dll") + "\")\r\nColorMatrix(hints=true{0}, threads=0)", interlaced ? ", interlaced=true" : "");
                     break;
                 case PossibleSources.dgm:
                     UpdateCacher.CheckPackage("dgindexim");
@@ -382,11 +384,11 @@ namespace MeGUI
                 if (p.Tag != null)
                 {
                     if (p.Tag.ToString().ToLowerInvariant().Contains("undot"))
-                        strPath = "LoadPlugin(\"" + Path.Combine(MainForm.Instance.Settings.AvisynthPluginsPath, "UnDot.dll") + "\")\r\n";
+                        strPath = "LoadPlugin(\"" + FileUtil.GetAviSynthPluginPath("UnDot.dll") + "\")\r\n";
                     else if (p.Tag.ToString().ToLowerInvariant().Contains("fluxsmoothst"))
-                        strPath = "LoadPlugin(\"" + Path.Combine(MainForm.Instance.Settings.AvisynthPluginsPath, "FluxSmooth.dll") + "\")\r\n";
+                        strPath = "LoadPlugin(\"" + FileUtil.GetAviSynthPluginPath("FluxSmooth.dll") + "\")\r\n";
                     else if (p.Tag.ToString().ToLowerInvariant().Contains("convolution3d"))
-                        strPath = "LoadPlugin(\"" + Path.Combine(MainForm.Instance.Settings.AvisynthPluginsPath, "Convolution3DYV12.dll") + "\")\r\n";
+                        strPath = "LoadPlugin(\"" + FileUtil.GetAviSynthPluginPath("Convolution3DYV12.dll") + "\")\r\n";
                     denoiseLines = string.Format(strPath + p.Tag + " # " + p);
                 }
                 else
@@ -491,7 +493,7 @@ namespace MeGUI
 
         public static void AddYadif(FieldOrder order, List<DeinterlaceFilter> filters, bool bobber)
         {
-            string path = Path.Combine(MainForm.Instance.Settings.AvisynthPluginsPath, "yadifmod2.dll");
+            string path = FileUtil.GetAviSynthPluginPath("yadifmod2.dll");
             filters.Add(new DeinterlaceFilter(
                 bobber ? "Yadif (with Bob)" : "Yadif",
                 string.Format("LoadPlugin(\"{0}\"){1}Yadifmod2({2}order={3})", 
@@ -503,16 +505,16 @@ namespace MeGUI
         {
             filters.Add(new DeinterlaceFilter(
                 "LeakKernelDeint",
-                string.Format("LoadPlugin(\"{0}\"){1}LeakKernelDeint(order={2},sharp=true)", Path.Combine(MainForm.Instance.Settings.AvisynthPluginsPath, "LeakKernelDeint.dll"), Environment.NewLine, Order(order))));
+                string.Format("LoadPlugin(\"{0}\"){1}LeakKernelDeint(order={2},sharp=true)", FileUtil.GetAviSynthPluginPath("LeakKernelDeint.dll"), Environment.NewLine, Order(order))));
         }
 
         public static void AddTDeint(FieldOrder order, List<DeinterlaceFilter> filters, bool processAll, bool eedi2, bool bob)
         {
             StringBuilder script = new StringBuilder();
-            script.Append("LoadPlugin(\"" + Path.Combine(MainForm.Instance.Settings.AvisynthPluginsPath, "TDeint.dll") + "\")\r\n");
+            script.Append("LoadPlugin(\"" + FileUtil.GetAviSynthPluginPath("TDeint.dll") + "\")\r\n");
             if (eedi2)
             {
-                script.Append("LoadPlugin(\"" + Path.Combine(MainForm.Instance.Settings.AvisynthPluginsPath, "EEDI2.dll") + "\")\r\n");
+                script.Append("LoadPlugin(\"" + FileUtil.GetAviSynthPluginPath("EEDI2.dll") + "\")\r\n");
                 script.Append("edeintted = last.");
                 if (order == FieldOrder.TFF)
                     script.Append("AssumeTFF().");
@@ -548,7 +550,7 @@ namespace MeGUI
                 name = "FieldDeinterlace (no blend)";
 
             StringBuilder script = new StringBuilder();
-            script.Append("LoadPlugin(\"" + Path.Combine(MainForm.Instance.Settings.AvisynthPluginsPath, "Decomb.dll") + "\")\r\n");
+            script.Append("LoadPlugin(\"" + FileUtil.GetAviSynthPluginPath("Decomb.dll") + "\")\r\n");
             if (order == FieldOrder.TFF)
                 script.Append("AssumeTFF().");
             else if (order == FieldOrder.BFF)
@@ -573,7 +575,7 @@ namespace MeGUI
 
         public static void AddTMC(FieldOrder order, List<DeinterlaceFilter> filters)
         {
-            string strPluginPath = Path.Combine(MainForm.Instance.Settings.AvisynthPluginsPath, "TomsMoComp.dll");
+            string strPluginPath = FileUtil.GetAviSynthPluginPath("TomsMoComp.dll");
             if (!File.Exists(strPluginPath))
                 return;
 
@@ -603,11 +605,11 @@ namespace MeGUI
             FieldOrder fieldOrder, List<DeinterlaceFilter> filters)
         {
             StringBuilder script = new StringBuilder();
-            script.Append("LoadPlugin(\"" + Path.Combine(MainForm.Instance.Settings.AvisynthPluginsPath, "TIVTC.dll") + "\")\r\n");
+            script.Append("LoadPlugin(\"" + FileUtil.GetAviSynthPluginPath("TIVTC.dll") + "\")\r\n");
             if (advancedDeinterlacing)
             {
-                script.Append("LoadPlugin(\"" + Path.Combine(MainForm.Instance.Settings.AvisynthPluginsPath, "EEDI2.dll") + "\")\r\n");
-                script.Append("LoadPlugin(\"" + Path.Combine(MainForm.Instance.Settings.AvisynthPluginsPath, "TDeint.dll") + "\")\r\n");
+                script.Append("LoadPlugin(\"" + FileUtil.GetAviSynthPluginPath("EEDI2.dll") + "\")\r\n");
+                script.Append("LoadPlugin(\"" + FileUtil.GetAviSynthPluginPath("TDeint.dll") + "\")\r\n");
                 script.Append("edeintted = ");
                 if (fieldOrder == FieldOrder.TFF)
                     script.Append("AssumeTFF().");
@@ -654,7 +656,7 @@ namespace MeGUI
             List<DeinterlaceFilter> filters)
         {
             StringBuilder script = new StringBuilder();
-            script.Append("LoadPlugin(\"" + Path.Combine(MainForm.Instance.Settings.AvisynthPluginsPath, "Decomb.dll") + "\")\r\n");
+            script.Append("LoadPlugin(\"" + FileUtil.GetAviSynthPluginPath("Decomb.dll") + "\")\r\n");
             if (order == FieldOrder.TFF)
                 script.Append("AssumeTFF().");
             else if (order == FieldOrder.BFF)
@@ -686,7 +688,7 @@ namespace MeGUI
         {
             filters.Add(new DeinterlaceFilter(
                 "Tritical Decimate",
-                string.Format("LoadPlugin(\"{0}\"){1}TDecimate(cycleR={2})", Path.Combine(MainForm.Instance.Settings.AvisynthPluginsPath, "TIVTC.dll"), Environment.NewLine, decimateM)));
+                string.Format("LoadPlugin(\"{0}\"){1}TDecimate(cycleR={2})", FileUtil.GetAviSynthPluginPath("TIVTC.dll"), Environment.NewLine, decimateM)));
         }
 #endregion
 
@@ -753,7 +755,7 @@ crop(c,0,0,16,16)
 
         public static string GetDetectionScript(int scriptType, string originalScript, string trimLine, string logFileName, int selectEvery, int selectLength)
         {
-            string strPlugin = "LoadPlugin(\"" + Path.Combine(MainForm.Instance.Settings.AvisynthPluginsPath, "TIVTC.dll") + "\")";
+            string strPlugin = "LoadPlugin(\"" + FileUtil.GetAviSynthPluginPath("TIVTC.dll") + "\")";
             string strConvertColorFormat = "ConvertToYV12()";
             if (MainForm.Instance.Settings.AviSynthPlus)
                 strConvertColorFormat = "ConvertBits(8)\r\n" + strConvertColorFormat;

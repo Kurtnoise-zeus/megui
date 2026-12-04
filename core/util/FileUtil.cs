@@ -707,6 +707,19 @@ namespace MeGUI.core.util
         }
 
         /// <summary>
+        /// Full path of an AviSynth plugin: the one delivered with MeGUI when it exists (known to work with MeGUI),
+        /// else the one found in the plugin directory of the installed AviSynth. If the plugin is nowhere, the
+        /// path in the MeGUI plugin folder is returned (callers check File.Exists as before).
+        /// </summary>
+        public static string GetAviSynthPluginPath(string strFileName)
+        {
+            string strOwn = Path.Combine(MainForm.Instance.Settings.AvisynthPluginsPath, strFileName);
+            if (File.Exists(strOwn))
+                return strOwn;
+            return FindAviSynthPlugin(strFileName) ?? strOwn;
+        }
+
+        /// <summary>
         /// Detects the system installed AviSynth+ version/date and writes it into the log
         /// </summary>
         /// <param name="oLog">the version information will be added to the log if available</param>

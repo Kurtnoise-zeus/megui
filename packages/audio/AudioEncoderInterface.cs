@@ -882,7 +882,7 @@ namespace MeGUI
         private bool OpenSourceWithBassAudio(out StringBuilder sbOpen)
         {
             sbOpen = new StringBuilder();
-            string strPluginPath = Path.Combine(MainForm.Instance.Settings.AvisynthPluginsPath, "BassAudio.dll");
+            string strPluginPath = FileUtil.GetAviSynthPluginPath("BassAudio.dll");
             if (File.Exists(strPluginPath))
             {
                 sbOpen.AppendFormat("LoadPlugin(\"{0}\"){1}", strPluginPath, Environment.NewLine);
@@ -956,7 +956,7 @@ namespace MeGUI
                 case ".ac3":
                 case ".ddp":
                 case ".eac3":
-                    sbOpen.AppendFormat("LoadPlugin(\"{0}\"){1}", Path.Combine(MainForm.Instance.Settings.AvisynthPluginsPath, "NicAudio.dll"), Environment.NewLine);
+                    sbOpen.AppendFormat("LoadPlugin(\"{0}\"){1}", FileUtil.GetAviSynthPluginPath("NicAudio.dll"), Environment.NewLine);
                     sbOpen.AppendFormat("NicAc3Source(\"{0}\"", audioJob.Input);
                     if (audioJob.Settings.ApplyDRC)
                         sbOpen.AppendFormat(", DRC=1){0}", Environment.NewLine);
@@ -974,7 +974,7 @@ namespace MeGUI
                 case ".dtshd":
                 case ".dtsma":
                 case ".dts":
-                    sbOpen.AppendFormat("LoadPlugin(\"{0}\"){1}", Path.Combine(MainForm.Instance.Settings.AvisynthPluginsPath, "NicAudio.dll"), Environment.NewLine);
+                    sbOpen.AppendFormat("LoadPlugin(\"{0}\"){1}", FileUtil.GetAviSynthPluginPath("NicAudio.dll"), Environment.NewLine);
                     sbOpen.AppendFormat("NicDtsSource(\"{0}\"", audioJob.Input);
                     if (audioJob.Settings.ApplyDRC)
                         sbOpen.AppendFormat(", DRC=1){0}", Environment.NewLine);
@@ -985,7 +985,7 @@ namespace MeGUI
                 case ".mpg":
                 case ".mp2":
                 case ".mp3":
-                    sbOpen.AppendFormat("LoadPlugin(\"{0}\"){1}", Path.Combine(MainForm.Instance.Settings.AvisynthPluginsPath, "NicAudio.dll"), Environment.NewLine);
+                    sbOpen.AppendFormat("LoadPlugin(\"{0}\"){1}", FileUtil.GetAviSynthPluginPath("NicAudio.dll"), Environment.NewLine);
                     sbOpen.AppendFormat("NicMPG123Source(\"{0}\"){1}", audioJob.Input, Environment.NewLine);
                     audioJob.FilesToDelete.Add(audioJob.Input + ".d2a");
                     break;
@@ -1002,7 +1002,7 @@ namespace MeGUI
                             case 0x0001:         // PCM Format Int
                                 r.ReadBytes(22);   // 22 + 22 = 44
                                 UInt32 DtsHeader = r.ReadUInt32(); // read a LE int_32
-                                sbOpen.AppendFormat("LoadPlugin(\"{0}\"){1}", Path.Combine(MainForm.Instance.Settings.AvisynthPluginsPath, "NicAudio.dll"), Environment.NewLine);
+                                sbOpen.AppendFormat("LoadPlugin(\"{0}\"){1}", FileUtil.GetAviSynthPluginPath("NicAudio.dll"), Environment.NewLine);
                                 if (DtsHeader == 0xE8001FFF)
                                 {
                                     sbOpen.AppendFormat("NicDtsSource(\"{0}\"", audioJob.Input);
@@ -1016,15 +1016,15 @@ namespace MeGUI
                                 break;
                             case 0x0003:         // IEEE Float
                             case 0xFFFE:         // WAVE_FORMAT_EXTENSIBLE header
-                                sbOpen.AppendFormat("LoadPlugin(\"{0}\"){1}", Path.Combine(MainForm.Instance.Settings.AvisynthPluginsPath, "NicAudio.dll"), Environment.NewLine);
+                                sbOpen.AppendFormat("LoadPlugin(\"{0}\"){1}", FileUtil.GetAviSynthPluginPath("NicAudio.dll"), Environment.NewLine);
                                 sbOpen.AppendFormat("RaWavSource(\"{0}\"{2}){1}", audioJob.Input, Environment.NewLine, size);
                                 break;
                             case 0x0055:         // MPEG Layer 3
-                                sbOpen.AppendFormat("LoadPlugin(\"{0}\"){1}", Path.Combine(MainForm.Instance.Settings.AvisynthPluginsPath, "NicAudio.dll"), Environment.NewLine);
+                                sbOpen.AppendFormat("LoadPlugin(\"{0}\"){1}", FileUtil.GetAviSynthPluginPath("NicAudio.dll"), Environment.NewLine);
                                 sbOpen.AppendFormat("NicMPG123Source(\"{0}\"){1}", audioJob.Input, Environment.NewLine);
                                 break;
                             case 0x2000:         // AC3
-                                sbOpen.AppendFormat("LoadPlugin(\"{0}\"){1}", Path.Combine(MainForm.Instance.Settings.AvisynthPluginsPath, "NicAudio.dll"), Environment.NewLine);
+                                sbOpen.AppendFormat("LoadPlugin(\"{0}\"){1}", FileUtil.GetAviSynthPluginPath("NicAudio.dll"), Environment.NewLine);
                                 sbOpen.AppendFormat("NicAc3Source(\"{0}\"", audioJob.Input);
                                 if (audioJob.Settings.ApplyDRC)
                                     sbOpen.AppendFormat(", DRC=1){0}", Environment.NewLine);
@@ -1051,7 +1051,7 @@ namespace MeGUI
                 case ".au":
                 case ".caf":
                 case ".bwf":
-                    sbOpen.AppendFormat("LoadPlugin(\"{0}\"){1}", Path.Combine(MainForm.Instance.Settings.AvisynthPluginsPath, "NicAudio.dll"), Environment.NewLine);
+                    sbOpen.AppendFormat("LoadPlugin(\"{0}\"){1}", FileUtil.GetAviSynthPluginPath("NicAudio.dll"), Environment.NewLine);
                     sbOpen.AppendFormat("RaWavSource(\"{0}\"{2}){1}", audioJob.Input, Environment.NewLine, size);
                     break;
             }
@@ -1322,7 +1322,7 @@ namespace MeGUI
 
                     if (iChannelCount > 5)
                     {
-                        string strPluginPath = Path.Combine(MainForm.Instance.Settings.AvisynthPluginsPath, "AudioLimiter.dll");
+                        string strPluginPath = FileUtil.GetAviSynthPluginPath("AudioLimiter.dll");
                         if (File.Exists(strPluginPath))
                             script.AppendFormat("LoadPlugin(\"{0}\"){1}", strPluginPath, Environment.NewLine);
                     }
@@ -2128,7 +2128,7 @@ function c3_dpl2(clip a)
                 audioJob.Settings.TimeModification == TimeModificationMode.SpeedUp23976To25WithCorrection ||
                 audioJob.Settings.TimeModification == TimeModificationMode.SpeedUp24To25WithCorrection))
             {
-                string strPluginPath = Path.Combine(MainForm.Instance.Settings.AvisynthPluginsPath, "timestretch.dll");
+                string strPluginPath = FileUtil.GetAviSynthPluginPath("timestretch.dll");
                 if (File.Exists(strPluginPath))
                     script.AppendFormat("LoadPlugin(\"{0}\"){1}", strPluginPath, Environment.NewLine);
             }
@@ -2610,7 +2610,7 @@ function c3_dpl2(clip a)
             // copy the appropriate functions at the end of the script
             if (iAVSChannelCount > 6)
             {
-                string strPluginPath = Path.Combine(MainForm.Instance.Settings.AvisynthPluginsPath, "AudioLimiter.dll");
+                string strPluginPath = FileUtil.GetAviSynthPluginPath("AudioLimiter.dll");
                 if (File.Exists(strPluginPath))
                 {
                     script.AppendLine(@"");
