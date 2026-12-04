@@ -202,7 +202,9 @@ namespace MeGUI
 
 		private void openDLLButton_Click(object sender, System.EventArgs e)
 		{
-            this.openFilterDialog.InitialDirectory = MainForm.Instance.Settings.AvisynthPluginsPath;
+            // the plugin directory of the installed AviSynth, else the plugins of MeGUI
+            List<string> pluginDirs = core.util.FileUtil.GetAviSynthPluginDirectories();
+            this.openFilterDialog.InitialDirectory = pluginDirs.Count > 0 ? pluginDirs[0] : MainForm.Instance.Settings.AvisynthPluginsPath;
 			if (this.openFilterDialog.ShowDialog() == DialogResult.OK)
 			{
 				dllPath.Text = openFilterDialog.FileName;

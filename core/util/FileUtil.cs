@@ -652,6 +652,61 @@ namespace MeGUI.core.util
         }
 
         /// <summary>
+        /// Returns the plugin autoload directories which the installed AviSynth(+) has registered, for the bitness
+        /// of MeGUI, in the order AviSynth+ searches them (highest priority first): for each of the values
+        /// PluginDir+ (AviSynth+ plugins), PluginDir2_5 (classic 2.5/2.6 plugins) and PluginDir, HKCU then
+        /// HKLM\SOFTWARE\Avisynth. Only existing directories are returned.
+        /// </summary>
+        public static List<string> GetAviSynthPluginDirectories()
+        {
+            List<string> directories = new List<string>();
+            RegistryView view = Environment.Is64BitProcess ? RegistryView.Registry64 : RegistryView.Registry32;
+            RegistryHive[] hives = { RegistryHive.CurrentUser, RegistryHive.LocalMachine };
+            string[] valueNames = { "PluginDir+", "PluginDir2_5", "PluginDir" };
+
+            foreach (string valueName in valueNames)
+            {
+                foreach (RegistryHive hive in hives)
+                {
+                    try
+                    {
+                        using (RegistryKey baseKey = RegistryKey.OpenBaseKey(hive, view))
+                        using (RegistryKey avsKey = baseKey.OpenSubKey(@"SOFTWARE\Avisynth", false))
+                        {
+                            string strDir = (avsKey?.GetValue(valueName) as string)?.Trim().Trim('"');
+                            if (String.IsNullOrEmpty(strDir) || !Directory.Exists(strDir))
+                                continue;
+                            strDir = Path.GetFullPath(strDir);
+                            if (!directories.Contains(strDir, StringComparer.OrdinalIgnoreCase))
+                                directories.Add(strDir);
+                        }
+                    }
+                    catch (Exception)
+                    {
+                        // registry value not readable or not a valid path: ignore this entry
+                    }
+                }
+            }
+            return directories;
+        }
+
+        /// <summary>
+        /// Looks for a plugin in the AviSynth plugin autoload directories
+        /// </summary>
+        /// <param name="strFileName">file name of the plugin, e.g. SoxFilter.dll</param>
+        /// <returns>the full path of the plugin or null if it is not in one of the directories</returns>
+        public static string FindAviSynthPlugin(string strFileName)
+        {
+            foreach (string strDir in GetAviSynthPluginDirectories())
+            {
+                string strPath = Path.Combine(strDir, strFileName);
+                if (File.Exists(strPath))
+                    return strPath;
+            }
+            return null;
+        }
+
+        /// <summary>
         /// Detects the system installed AviSynth+ version/date and writes it into the log
         /// </summary>
         /// <param name="oLog">the version information will be added to the log if available</param>
@@ -692,6 +747,12 @@ namespace MeGUI.core.util
                     oLogInstalled.LogValue("AviSynth Version", !String.IsNullOrEmpty(strVersion) ? strVersion : "n/a", false);
                     oLogInstalled.LogValue("AviSynth+", bIsAVSPlus ? "true" : "false", false);
                     oLogInstalled.LogValue("AviSynth MT", bIsMT ? "true" : "false", false);
+
+                    List<string> pluginDirs = GetAviSynthPluginDirectories();
+                    if (pluginDirs.Count == 0)
+                        oLogInstalled.LogValue("Plugin Directory", "not found in the registry (HKLM\\SOFTWARE\\Avisynth)", false);
+                    foreach (string strPluginDir in pluginDirs)
+                        oLogInstalled.LogValue("Plugin Directory", strPluginDir, false);
 
                     bFound = true;
                     if (bIsAVSPlus)

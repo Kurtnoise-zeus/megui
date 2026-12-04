@@ -2067,9 +2067,12 @@ function c3_dpl2(clip a)
                     {
                         script.Append(@"# Applied Upmix using SoxFilter" + Environment.NewLine);
                         string strPluginPath = Path.Combine(MainForm.Instance.Settings.AvisynthPluginsPath, "SoxFilter.dll");
-                        if (File.Exists(strPluginPath))
+                        bool bSoxInMeGUI = File.Exists(strPluginPath);
+                        // a SoxFilter installed in the AviSynth plugin directory is autoloaded
+                        if (bSoxInMeGUI || FileUtil.FindAviSynthPlugin("SoxFilter.dll") != null)
                         {
-                            script.AppendFormat("LoadPlugin(\"{0}\"){1}", strPluginPath, Environment.NewLine);
+                            if (bSoxInMeGUI)
+                                script.AppendFormat("LoadPlugin(\"{0}\"){1}", strPluginPath, Environment.NewLine);
                             if (audioJob.Settings.DownmixMode == ChannelMode.UpmixUsingSoxEq)
                                 script.Append("2==Audiochannels(last)?x_upmixR" + id + @"(last):last" + Environment.NewLine);
                             else
