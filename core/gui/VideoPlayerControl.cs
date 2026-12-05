@@ -20,6 +20,7 @@
 
 using System;
 using System.Drawing;
+using System.Drawing.Drawing2D;
 using System.Threading;
 using System.Windows.Forms;
 using MeGUI.core.util;
@@ -442,6 +443,26 @@ namespace MeGUI.core.gui
         }
 
         /// <summary>
+        /// Rectangle with rounded corners (the radius is limited to half of the smallest side)
+        /// </summary>
+        private static GraphicsPath RoundedRectangle(RectangleF r, float radius)
+        {
+            float d = Math.Min(radius * 2f, Math.Min(r.Width, r.Height));
+            GraphicsPath path = new GraphicsPath();
+            if (d <= 0f)
+            {
+                path.AddRectangle(r);
+                return path;
+            }
+            path.AddArc(r.X, r.Y, d, d, 180, 90);
+            path.AddArc(r.Right - d, r.Y, d, d, 270, 90);
+            path.AddArc(r.Right - d, r.Bottom - d, d, d, 0, 90);
+            path.AddArc(r.X, r.Bottom - d, d, d, 90, 90);
+            path.CloseFigure();
+            return path;
+        }
+
+        /// <summary>
         /// Draws the OSD, similar to the AviSynth Info() filter, on the top left of the rendered picture
         /// </summary>
         private void DrawOsd(Bitmap bmp, int pos)
@@ -464,8 +485,16 @@ namespace MeGUI.core.gui
                     g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAliasGridFit;
                     SizeF sz = g.MeasureString(text, font);
                     const int margin = 8;
+                    // rounded background (anti-aliased), the text is drawn after it
+                    float radius = Math.Max(6f, size * 0.6f);
+                    using (GraphicsPath path = RoundedRectangle(new RectangleF(margin, margin, sz.Width + 12, sz.Height + 8), radius))
                     using (Brush back = new SolidBrush(Color.FromArgb(150, 0, 0, 0)))
-                        g.FillRectangle(back, margin, margin, sz.Width + 12, sz.Height + 8);
+                    {
+                        SmoothingMode oldMode = g.SmoothingMode;
+                        g.SmoothingMode = SmoothingMode.AntiAlias;
+                        g.FillPath(back, path);
+                        g.SmoothingMode = oldMode;
+                    }
                     g.DrawString(text, font, Brushes.White, margin + 6, margin + 4);
                 }
             }
