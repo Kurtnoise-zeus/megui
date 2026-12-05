@@ -287,9 +287,10 @@ namespace MeGUI
         {
             bOriginalSize = true;
             zoomWidth = (int)file.VideoInfo.Width;
-            zoomFactor = zoomMaxWidth > 0
-                ? (int)((double)zoomWidth / zoomMaxWidth * 100.0)
-                : 100;
+            // never make the window larger than the screen: fall back to the largest size that fits
+            if (zoomMaxWidth > 0 && zoomWidth > zoomMaxWidth)
+                zoomWidth = zoomMaxWidth;
+            zoomFactor = (int)((double)zoomWidth / zoomMaxWidth * 100.0);
             SetZoomButtons();
             resize(zoomWidth, showPAR.Checked);
         }
@@ -500,15 +501,10 @@ namespace MeGUI
             int totalHeight = videoPanel.Height + buttonPanel.Height + SystemInformation.CaptionHeight
                 + 2 * SystemInformation.FixedFrameBorderSize.Height + MainForm.Instance.Settings.DPIRescale(12);
             int totalWidth = videoPanelWidth + 2 * SystemInformation.FixedFrameBorderSize.Width + MainForm.Instance.Settings.DPIRescale(12);
-            if (totalWidth > oSizeScreen.Width) totalWidth = oSizeScreen.Width;
-            if (totalHeight > oSizeScreen.Height) totalHeight = oSizeScreen.Height;
+            if (totalWidth > iScreenWidth) totalWidth = iScreenWidth;
+            if (totalHeight > iScreenHeight) totalHeight = iScreenHeight;
 
             this.Size = new Size(totalWidth, totalHeight);
-
-            // Ensure panels never extend beyond the actual form client area
-            int actualPanelWidth = Math.Min(videoPanelWidth, this.ClientSize.Width);
-            videoPanel.Width = actualPanelWidth;
-            buttonPanel.Width = actualPanelWidth;
 
             ResumeLayout(false);
             sizeLock = false;
