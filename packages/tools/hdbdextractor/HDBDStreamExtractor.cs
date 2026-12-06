@@ -72,7 +72,74 @@ namespace MeGUI.packages.tools.hdbdextractor
             toolStripMenuItem5.Checked = MainForm.Instance.Settings.Eac3toEnableDecoder;
             toolStripMenuItem6.Checked = MainForm.Instance.Settings.Eac3toEnableCustomOptions;
             addPrefixBasedOnInputToolStripMenuItem.Checked = MainForm.Instance.Settings.Eac3toAddPrefix;
+
+            EnableDrop(this);
         }
+
+        #region drag and drop of the input
+        // a drop is only accepted by the control under the mouse: all the controls of the window take it
+        private void EnableDrop(Control c)
+        {
+            c.AllowDrop = true; // the text boxes too: a dropped file must not be written as text
+            c.DragEnter += InputDragEnter;
+            c.DragDrop += InputDragDrop;
+            foreach (Control child in c.Controls)
+                EnableDrop(child);
+        }
+
+        private void InputDragEnter(object sender, DragEventArgs e)
+        {
+            e.Effect = e.Data.GetDataPresent(DataFormats.FileDrop) ? DragDropEffects.Copy : DragDropEffects.None;
+        }
+
+        /// <summary>
+        /// A dropped folder is a BD / HD DVD folder, dropped files are the input files (several files = seamless branching)
+        /// </summary>
+        private void InputDragDrop(object sender, DragEventArgs e)
+        {
+            string[] dropped = e.Data.GetData(DataFormats.FileDrop) as string[];
+            if (dropped == null || dropped.Length == 0 || !FeatureDataGridView.Enabled)
+                return; // nothing dropped, or the features of the previous input are being read
+
+            List<string> files = new List<string>();
+            string folder = null;
+            foreach (string path in dropped)
+            {
+                if (System.IO.File.Exists(path))
+                    files.Add(path);
+                else if (folder == null && System.IO.Directory.Exists(path))
+                    folder = path;
+            }
+            if (files.Count == 0 && folder == null)
+                return;
+
+            input.Clear();
+            string myinput = "";
+            string outputFolder = "";
+            if (files.Count > 0)
+            {
+                FileSelection.Checked = true;
+                MainForm.Instance.Settings.Eac3toLastFilePath = System.IO.Path.GetDirectoryName(files[0]);
+                inputType = 2;
+                outputFolder = System.IO.Path.GetDirectoryName(files[0]);
+                foreach (string file in files)
+                {
+                    myinput += (input.Count == 0 ? "" : "+") + file;
+                    input.Add(file);
+                }
+            }
+            else
+            {
+                FolderSelection.Checked = true;
+                MainForm.Instance.Settings.Eac3toLastFolderPath = folder;
+                inputType = 1;
+                myinput = folder.EndsWith("\\") ? folder : folder + System.IO.Path.DirectorySeparatorChar;
+                outputFolder = myinput.Substring(0, myinput.LastIndexOf("\\") + 1);
+                input.Add(myinput);
+            }
+            StartFeatureFetch(myinput, outputFolder);
+        }
+        #endregion
 
         #region backgroundWorker
 
@@ -217,6 +284,15 @@ namespace MeGUI.packages.tools.hdbdextractor
                 }
             }
 
+            StartFeatureFetch(myinput, outputFolder);
+        }
+
+        /// <summary>
+        /// Shows the input, proposes the output folder and reads the features of the input with eac3to
+        /// (the input list and the input type are already set)
+        /// </summary>
+        private void StartFeatureFetch(string myinput, string outputFolder)
+        {
             FolderInputTextBox.Text = myinput;
             if (String.IsNullOrEmpty(FolderInputTextBox.Text))
                 return;
