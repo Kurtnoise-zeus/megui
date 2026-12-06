@@ -33,6 +33,9 @@
             this.btnRemove = new System.Windows.Forms.Button();
             this.btnOpen = new System.Windows.Forms.Button();
             this.txtInputFile = new System.Windows.Forms.TextBox();
+            this.grpOutput = new System.Windows.Forms.GroupBox();
+            this.btnOutputBrowse = new System.Windows.Forms.Button();
+            this.txtOutputFolder = new System.Windows.Forms.TextBox();
             this.grpTracks = new System.Windows.Forms.GroupBox();
             this.btnSelectNone = new System.Windows.Forms.Button();
             this.btnSelectAll = new System.Windows.Forms.Button();
@@ -40,6 +43,7 @@
             this.btnQueue = new System.Windows.Forms.Button();
             this.chkCloseOnQueue = new System.Windows.Forms.CheckBox();
             this.grpInput.SuspendLayout();
+            this.grpOutput.SuspendLayout();
             this.grpTracks.SuspendLayout();
             this.SuspendLayout();
             // 
@@ -91,6 +95,40 @@
             this.txtInputFile.TabIndex = 0;
             this.txtInputFile.DragDrop += new System.Windows.Forms.DragEventHandler(this.txtInputFile_DragDrop);
             this.txtInputFile.DragEnter += new System.Windows.Forms.DragEventHandler(this.txtInputFile_DragEnter);
+            // 
+            // grpOutput
+            // 
+            this.grpOutput.Anchor = ((System.Windows.Forms.AnchorStyles)(((System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Left) 
+            | System.Windows.Forms.AnchorStyles.Right)));
+            this.grpOutput.Controls.Add(this.btnOutputBrowse);
+            this.grpOutput.Controls.Add(this.txtOutputFolder);
+            this.grpOutput.Location = new System.Drawing.Point(5, 330);
+            this.grpOutput.Name = "grpOutput";
+            this.grpOutput.Size = new System.Drawing.Size(524, 55);
+            this.grpOutput.TabIndex = 2;
+            this.grpOutput.TabStop = false;
+            this.grpOutput.Text = "Output Folder";
+            // 
+            // btnOutputBrowse
+            // 
+            this.btnOutputBrowse.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
+            this.btnOutputBrowse.Location = new System.Drawing.Point(358, 20);
+            this.btnOutputBrowse.Name = "btnOutputBrowse";
+            this.btnOutputBrowse.Size = new System.Drawing.Size(75, 23);
+            this.btnOutputBrowse.TabIndex = 1;
+            this.btnOutputBrowse.Text = "Browse...";
+            this.btnOutputBrowse.UseVisualStyleBackColor = true;
+            this.btnOutputBrowse.Click += new System.EventHandler(this.btnOutputBrowse_Click);
+            // 
+            // txtOutputFolder
+            // 
+            this.txtOutputFolder.Anchor = ((System.Windows.Forms.AnchorStyles)(((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left) 
+            | System.Windows.Forms.AnchorStyles.Right)));
+            this.txtOutputFolder.Location = new System.Drawing.Point(10, 22);
+            this.txtOutputFolder.Name = "txtOutputFolder";
+            this.txtOutputFolder.Size = new System.Drawing.Size(340, 20);
+            this.txtOutputFolder.TabIndex = 0;
+            this.txtOutputFolder.TextChanged += new System.EventHandler(this.txtOutputFolder_TextChanged);
             // 
             // grpTracks
             // 
@@ -146,10 +184,10 @@
             // 
             this.btnQueue.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Right)));
             this.btnQueue.Enabled = false;
-            this.btnQueue.Location = new System.Drawing.Point(449, 335);
+            this.btnQueue.Location = new System.Drawing.Point(449, 395);
             this.btnQueue.Name = "btnQueue";
             this.btnQueue.Size = new System.Drawing.Size(80, 23);
-            this.btnQueue.TabIndex = 2;
+            this.btnQueue.TabIndex = 3;
             this.btnQueue.Text = "Queue";
             this.btnQueue.UseVisualStyleBackColor = true;
             this.btnQueue.Click += new System.EventHandler(this.btnQueue_Click);
@@ -160,10 +198,10 @@
             this.chkCloseOnQueue.AutoSize = true;
             this.chkCloseOnQueue.Checked = true;
             this.chkCloseOnQueue.CheckState = System.Windows.Forms.CheckState.Checked;
-            this.chkCloseOnQueue.Location = new System.Drawing.Point(332, 339);
+            this.chkCloseOnQueue.Location = new System.Drawing.Point(332, 399);
             this.chkCloseOnQueue.Name = "chkCloseOnQueue";
             this.chkCloseOnQueue.Size = new System.Drawing.Size(111, 17);
-            this.chkCloseOnQueue.TabIndex = 3;
+            this.chkCloseOnQueue.TabIndex = 4;
             this.chkCloseOnQueue.Text = "Close after Queue";
             this.chkCloseOnQueue.UseVisualStyleBackColor = true;
             // 
@@ -171,19 +209,22 @@
             // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
-            this.ClientSize = new System.Drawing.Size(534, 366);
+            this.ClientSize = new System.Drawing.Size(534, 426);
             this.Controls.Add(this.chkCloseOnQueue);
             this.Controls.Add(this.btnQueue);
             this.Controls.Add(this.grpTracks);
+            this.Controls.Add(this.grpOutput);
             this.Controls.Add(this.grpInput);
             this.Icon = ((System.Drawing.Icon)(resources.GetObject("$this.Icon")));
-            this.MinimumSize = new System.Drawing.Size(450, 350);
+            this.MinimumSize = new System.Drawing.Size(450, 410);
             this.Name = "DemuxWindow";
             this.Padding = new System.Windows.Forms.Padding(5);
             this.StartPosition = System.Windows.Forms.FormStartPosition.CenterParent;
             this.Text = "MeGUI - Demuxer";
             this.grpInput.ResumeLayout(false);
             this.grpInput.PerformLayout();
+            this.grpOutput.ResumeLayout(false);
+            this.grpOutput.PerformLayout();
             this.grpTracks.ResumeLayout(false);
             this.ResumeLayout(false);
             this.PerformLayout();
@@ -196,6 +237,9 @@
         private System.Windows.Forms.Button btnRemove;
         private System.Windows.Forms.Button btnOpen;
         private System.Windows.Forms.TextBox txtInputFile;
+        private System.Windows.Forms.GroupBox grpOutput;
+        private System.Windows.Forms.Button btnOutputBrowse;
+        private System.Windows.Forms.TextBox txtOutputFolder;
         private System.Windows.Forms.GroupBox grpTracks;
         private System.Windows.Forms.Button btnSelectNone;
         private System.Windows.Forms.Button btnSelectAll;

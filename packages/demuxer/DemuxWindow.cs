@@ -29,6 +29,8 @@ namespace MeGUI.packages.demuxer
     {
         private List<TrackInfo> _tracks = new List<TrackInfo>();
         private MediaInfoFile _mediaInfo;
+        private bool _outputIsCustom; // true once the user chose / typed an output folder
+        private bool _updatingOutput;
 
         public DemuxWindow()
         {
@@ -91,6 +93,8 @@ namespace MeGUI.packages.demuxer
             }
 
             txtInputFile.Text = filePath;
+            if (!_outputIsCustom || string.IsNullOrEmpty(txtOutputFolder.Text))
+                SetOutputFolder(Path.GetDirectoryName(filePath), false);
 
             _mediaInfo = new MediaInfoFile(filePath);
             if (!_mediaInfo.MediaInfoOK)
@@ -146,6 +150,39 @@ namespace MeGUI.packages.demuxer
             btnQueue.Enabled = true;
         }
 
+        private void SetOutputFolder(string folder, bool custom)
+        {
+            _updatingOutput = true;
+            try
+            {
+                txtOutputFolder.Text = folder ?? string.Empty;
+            }
+            finally
+            {
+                _updatingOutput = false;
+            }
+            _outputIsCustom = custom;
+        }
+
+        private void txtOutputFolder_TextChanged(object sender, EventArgs e)
+        {
+            // a manual edit makes the folder "custom": it is then kept when another input file is opened
+            if (!_updatingOutput)
+                _outputIsCustom = !string.IsNullOrEmpty(txtOutputFolder.Text);
+        }
+
+        private void btnOutputBrowse_Click(object sender, EventArgs e)
+        {
+            using (FolderBrowserDialog fbd = new FolderBrowserDialog())
+            {
+                fbd.Description = "Select the output folder";
+                if (!string.IsNullOrEmpty(txtOutputFolder.Text) && Directory.Exists(txtOutputFolder.Text))
+                    fbd.SelectedPath = txtOutputFolder.Text;
+                if (fbd.ShowDialog() == DialogResult.OK)
+                    SetOutputFolder(fbd.SelectedPath, true);
+            }
+        }
+
         private void btnRemove_Click(object sender, EventArgs e)
         {
             ClearInput();
@@ -154,6 +191,8 @@ namespace MeGUI.packages.demuxer
         private void ClearInput()
         {
             txtInputFile.Text = string.Empty;
+            if (!_outputIsCustom)
+                SetOutputFolder(string.Empty, false);
             clbTracks.Items.Clear();
             _tracks.Clear();
             btnRemove.Enabled = false;
@@ -200,7 +239,22 @@ namespace MeGUI.packages.demuxer
             }
 
             string inputFile = txtInputFile.Text;
-            string outputPath = Path.GetDirectoryName(inputFile);
+            string outputPath = txtOutputFolder.Text.Trim();
+            if (string.IsNullOrEmpty(outputPath))
+                outputPath = Path.GetDirectoryName(inputFile);
+            try
+            {
+                outputPath = Path.GetFullPath(outputPath);
+                if (outputPath.Length > 3)
+                    outputPath = outputPath.TrimEnd('\\', '/'); // the jobs append a separator themselves
+                if (!Directory.Exists(outputPath))
+                    Directory.CreateDirectory(outputPath);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("The output folder is not valid:\n" + ex.Message, "Invalid output folder", MessageBoxButtons.OK, MessageBoxIcon.Stop);
+                return;
+            }
             string ext = Path.GetExtension(inputFile).ToLowerInvariant();
 
             Job job = CreateDemuxJob(inputFile, outputPath, selectedTracks, ext);
