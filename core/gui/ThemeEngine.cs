@@ -454,6 +454,10 @@ namespace MeGUI.core.gui
                     SetFlatStyle(gb, FlatStyle.Standard, undo);
             }
 
+            DataGridView grid = c as DataGridView;
+            if (grid != null)
+                StyleGrid(grid, p, undo);
+
             GroupBox group = c as GroupBox;
             if (group != null && m.Painter == null)
             {
@@ -541,6 +545,64 @@ namespace MeGUI.core.gui
         #endregion
 
         #region property helpers
+        /// <summary>
+        /// A data grid draws its cells with its own cell styles (black text on a dark background otherwise)
+        /// </summary>
+        private static void StyleGrid(DataGridView grid, ThemePalette p, List<Action> undo)
+        {
+            if (undo != null)
+            {
+                Color oldBackground = grid.BackgroundColor;
+                Color oldGrid = grid.GridColor;
+                bool oldHeaderStyles = grid.EnableHeadersVisualStyles;
+                undo.Add(delegate
+                {
+                    grid.BackgroundColor = oldBackground;
+                    grid.GridColor = oldGrid;
+                    grid.EnableHeadersVisualStyles = oldHeaderStyles;
+                });
+            }
+            grid.BackgroundColor = p.Window;
+            grid.GridColor = p.Border;
+            grid.EnableHeadersVisualStyles = false; // otherwise the header colours below are ignored
+
+            StyleCells(grid.DefaultCellStyle, p.Surface, p.Text, p.Accent, p.OnAccent, undo);
+            StyleCells(grid.ColumnHeadersDefaultCellStyle, p.Surface, p.Text, p.Surface, p.Text, undo);
+            StyleCells(grid.RowHeadersDefaultCellStyle, p.Surface, p.Text, p.Surface, p.Text, undo);
+            // columns / alternate rows with an own style of the designer keep their layout but get readable colours
+            foreach (DataGridViewColumn column in grid.Columns)
+                StyleCells(column.DefaultCellStyle, Color.Empty, p.Text, Color.Empty, Color.Empty, undo, true);
+        }
+
+        // onlyIfSet: used for the columns, which inherit the grid colours unless the designer set their own
+        private static void StyleCells(DataGridViewCellStyle style, Color back, Color fore, Color selectionBack, Color selectionFore, List<Action> undo, bool onlyIfSet = false)
+        {
+            if (style == null)
+                return;
+            Color oldBack = style.BackColor, oldFore = style.ForeColor, oldSelectionBack = style.SelectionBackColor, oldSelectionFore = style.SelectionForeColor;
+            if (undo != null)
+            {
+                undo.Add(delegate
+                {
+                    style.BackColor = oldBack;
+                    style.ForeColor = oldFore;
+                    style.SelectionBackColor = oldSelectionBack;
+                    style.SelectionForeColor = oldSelectionFore;
+                });
+            }
+            if (onlyIfSet)
+            {
+                // only a colour which the designer set on the column is replaced (a dark text on the dark background)
+                if (!oldFore.IsEmpty)
+                    style.ForeColor = fore;
+                return;
+            }
+            style.BackColor = back;
+            style.ForeColor = fore;
+            style.SelectionBackColor = selectionBack;
+            style.SelectionForeColor = selectionFore;
+        }
+
         /// <summary>
         /// Sets a colour property and records how to put the previous value back
         /// (a property that was not set explicitly goes back to its inherited / default value).
