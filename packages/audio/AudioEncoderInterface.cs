@@ -239,6 +239,39 @@ namespace MeGUI
 ");
         }
 
+        /// <summary>
+        /// Converts a WAVEFORMATEXTENSIBLE channel mask to the "front/side/back.lfe" notation used by the downmix code.
+        /// Returns an empty string when the mask is unknown or does not match the channel count.
+        /// </summary>
+        private static string GetChannelPositionsFromMask(int mask, int channelCount)
+        {
+            string strPositions;
+            switch (mask)
+            {
+                case 4: strPositions = "1/0/0"; break;
+                case 3: strPositions = "2/0/0"; break;
+                case 7: strPositions = "3/0/0"; break;
+                case 11: strPositions = "2/0/0.1"; break;
+                case 15: strPositions = "3/0/0.1"; break;
+                case 51:
+                case 1539: strPositions = "2/2/0"; break;
+                case 55:
+                case 1543: strPositions = "3/2/0"; break;
+                case 63:
+                case 1551: strPositions = "3/2/0.1"; break;
+                case 1599: strPositions = "3/2/2.1"; break;
+                default: return string.Empty;
+            }
+
+            // the LFE counts as a channel
+            int iExpected = 0;
+            foreach (string p in strPositions.Replace(".1", "").Split('/'))
+                iExpected += int.Parse(p);
+            if (strPositions.EndsWith(".1"))
+                iExpected++;
+            return iExpected == channelCount ? strPositions : string.Empty;
+        }
+
         private static string GetChannelLayoutFromMask(int mask)
         {
             Dictionary<int, string> ChannelMask = new Dictionary<int, string>
@@ -1274,6 +1307,20 @@ namespace MeGUI
                     strChannelPositions = x[iCount].Trim();
             }
 
+            // The decoder can deliver fewer channels than the container reports (DTS:X 7.1.4 -> 7.1 bed, ...).
+            // The script is what the encoder receives, so it is authoritative for the downmix.
+            int iInputChannelCount = iChannelCount;
+            if (iAVSChannelCount > 0 && iAVSChannelCount != iChannelCount)
+            {
+                string strMaskPositions = GetChannelPositionsFromMask(iChannelMask, iAVSChannelCount);
+                if (!String.IsNullOrEmpty(strMaskPositions))
+                {
+                    iChannelCount = iAVSChannelCount;
+                    strChannelPositions = strMaskPositions;
+                    _log.LogEvent("Using the channel layout reported by the AviSynth script (" + iAVSChannelCount + " channels, " + strMaskPositions + ") for the downmix", ImageType.Information);
+                }
+            }
+
             script.AppendFormat(@"# Detected Channels from input file : {0}{1}", iChannelCount, Environment.NewLine);
 
             if (MainForm.Instance.Settings.AviSynthPlus)
@@ -1285,8 +1332,8 @@ namespace MeGUI
                 script.AppendFormat(@"# Detected Channels Layout from input file : {0}{1}", strChannelPositions, Environment.NewLine);
 
 
-            if (iAVSChannelCount != iChannelCount)
-                _log.LogEvent("Channel count mismatch! The input file is reporting " + iChannelCount + " channels and the AviSynth script is reporting " + iAVSChannelCount + " channels", ImageType.Warning);
+            if (iAVSChannelCount != iInputChannelCount)
+                _log.LogEvent("Channel count mismatch! The input file is reporting " + iInputChannelCount + " channels and the AviSynth script is reporting " + iAVSChannelCount + " channels", ImageType.Warning);
 
             if (audioJob.Settings.DownmixMode != ChannelMode.KeepOriginal)
                 script.Append(@"# Applied Downmix" + Environment.NewLine);
