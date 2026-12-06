@@ -512,7 +512,7 @@ namespace MeGUI.packages.tools.hdbdextractor
                 return;
             }
 
-            else if (data.Equals("Running in fast mode") || data.Equals("Keeping dialnorm"))
+            else if (data.Equals("Running in fast mode") || data.Equals("Keeping dialnorm") || data.Equals("Fast mode enabled"))
             {
                 if (_log != null)
                     _log.LogEvent(data);
