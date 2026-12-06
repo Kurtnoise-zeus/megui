@@ -454,17 +454,33 @@ namespace MeGUI
             {
                 if (type.outputType is VideoType)
                 {
+                    // When the encoder cannot write the container itself, it produces a raw stream and a mux job is needed.
+                    // The video type must then be the raw one: with the container type (e.g. MP4) and no audio, the mux path
+                    // is considered as already completed and no mux job is created (raw .264 left as the final output).
+                    VideoType rawType = null;
                     if (video.Settings.EncoderType == VideoEncoderType.XVID && (type.outputType.ContainerType == ContainerType.AVI || type.outputType.ContainerType == ContainerType.MKV))
+                    {
                         video.Output = Path.ChangeExtension(video.Output, ".m4v");
+                        rawType = VideoType.RAWASP;
+                    }
                     else if (video.Settings.EncoderType == VideoEncoderType.X264 && type.outputType.ContainerType == ContainerType.MP4)
+                    {
                         video.Output = Path.ChangeExtension(video.Output, ".264");
+                        rawType = VideoType.RAWAVC;
+                    }
                     else if (video.Settings.EncoderType == VideoEncoderType.X265 && (type.outputType.ContainerType == ContainerType.MKV || type.outputType.ContainerType == ContainerType.MP4))
+                    {
                         video.Output = Path.ChangeExtension(video.Output, ".hevc");
+                        rawType = VideoType.RAWHEVC;
+                    }
                     else if (video.Settings.EncoderType == VideoEncoderType.SVTAV1 && (type.outputType.ContainerType == ContainerType.MKV || type.outputType.ContainerType == ContainerType.MP4))
+                    {
                         video.Output = Path.ChangeExtension(video.Output, ".ivf");
+                        rawType = VideoType.RAWAV1;
+                    }
                     else 
                         video.Output = Path.ChangeExtension(video.Output, type.outputType.Extension);
-                    video.VideoType = type;
+                    video.VideoType = rawType != null ? new MuxableType(rawType, type.codec) : type;
                 }
                 if (type.outputType is AudioType type1)
                 {
