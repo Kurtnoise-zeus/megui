@@ -156,6 +156,7 @@ namespace eac3to
                 case "DTS EXPRESS":
                 case "DTS MASTER AUDIO":
                 case "DTS-HD MASTER AUDIO":
+                case "DTS-HD MASTER AUDIO X":
                 case "DTS HI-RES":
                 case "DTS-HD HI-RES":
                     audioStream.AudioType = AudioStreamType.DTS;
