@@ -2407,6 +2407,9 @@ function c3_dpl2(clip a)
                 _encoderExecutablePath = this._settings.Lame.Path;
                 _sendWavHeaderToEncoderStdIn = HeaderType.WAV;
 
+                if (!oSettings.CustomEncoderOptions.Contains("--ignorelength"))
+                    sb.Append(" --ignorelength");
+
                 script.Append("32==Audiobits(last)?ConvertAudioTo24bit(last):last" + Environment.NewLine);
 
                 if (!oSettings.CustomEncoderOptions.Contains("-V") && !oSettings.CustomEncoderOptions.Contains("-b ") && !oSettings.CustomEncoderOptions.Contains("--abr "))
