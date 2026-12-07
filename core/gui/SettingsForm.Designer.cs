@@ -1503,7 +1503,7 @@ namespace MeGUI
             this.chx264ExternalMuxer.Name = "chx264ExternalMuxer";
             this.chx264ExternalMuxer.Size = new System.Drawing.Size(190, 17);
             this.chx264ExternalMuxer.TabIndex = 49;
-            this.chx264ExternalMuxer.Text = "x264: use external muxer for MKV";
+            this.chx264ExternalMuxer.Text = "x264: use external muxer (MKV / MP4)";
             this.chx264ExternalMuxer.UseVisualStyleBackColor = true;
             // 
             // groupBox5

@@ -177,12 +177,15 @@ namespace MeGUI
                 return;
             }
             VideoCodecSettings vSettings = this.CurrentSettings.Clone();
+            // x264 can write MKV (and MP4 depending on the build) itself: no raw stream and no mux job then
+            ContainerType outputContainer = this.CurrentVideoOutputType == null ? null : this.CurrentVideoOutputType.ContainerType;
+            bool x264Direct = vSettings.SettingsID.Equals("x264") && VideoUtil.X264WritesContainerDirectly(outputContainer);
 
             string videoOutput = info.VideoOutput;
 
             // special handling as the encoders cannot output all desired container types
             if (!fileType.Text.StartsWith("RAW") 
-                && (!vSettings.SettingsID.Equals("x264") || !fileType.Text.Equals("MKV") || MainForm.Instance.Settings.UseExternalMuxerX264))
+                && !x264Direct)
             {
                 if (vSettings.SettingsID.Equals("x264"))
                     videoOutput = Path.ChangeExtension(videoOutput, "264");
@@ -201,7 +204,7 @@ namespace MeGUI
 
             if (!fileType.Text.StartsWith("RAW") && 
                 vSettings.VideoEncodingType != MeGUI.VideoCodecSettings.VideoEncodingMode.twopass1 && vSettings.VideoEncodingType != MeGUI.VideoCodecSettings.VideoEncodingMode.threepass1
-                && (!vSettings.SettingsID.Equals("x264") || !fileType.Text.Equals("MKV") || MainForm.Instance.Settings.UseExternalMuxerX264)
+                && !x264Direct
                 && (!vSettings.SettingsID.Equals("FFV1")))
             {
                 // create mux job

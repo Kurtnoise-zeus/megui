@@ -435,6 +435,82 @@ namespace MeGUI
                     new SequentialChain(muxJobs));
         }
 
+        private static readonly object x264Mp4Lock = new object();
+        private static string x264Mp4Path;
+        private static DateTime x264Mp4Stamp;
+        private static bool x264Mp4Result;
+
+        /// <summary>
+        /// True when the configured x264 build can write MP4 files itself (compiled with GPAC or L-SMASH).
+        /// This is read from the "--help" output of x264 and cached until the executable changes.
+        /// </summary>
+        public static bool X264CanWriteMp4()
+        {
+            string path = MainForm.Instance.Settings.X264.Path;
+            if (string.IsNullOrEmpty(path) || !File.Exists(path))
+                return false;
+
+            DateTime stamp = File.GetLastWriteTimeUtc(path);
+            lock (x264Mp4Lock)
+            {
+                if (path == x264Mp4Path && stamp == x264Mp4Stamp)
+                    return x264Mp4Result;
+            }
+
+            bool result = false;
+            try
+            {
+                StringBuilder output = new StringBuilder();
+                using (System.Diagnostics.Process p = new System.Diagnostics.Process())
+                {
+                    p.StartInfo.FileName = path;
+                    p.StartInfo.Arguments = "--help";
+                    p.StartInfo.UseShellExecute = false;
+                    p.StartInfo.CreateNoWindow = true;
+                    p.StartInfo.RedirectStandardOutput = true;
+                    p.StartInfo.RedirectStandardError = true;
+                    p.OutputDataReceived += (s, e) => { lock (output) { output.AppendLine(e.Data); } };
+                    p.ErrorDataReceived += (s, e) => { lock (output) { output.AppendLine(e.Data); } };
+                    p.Start();
+                    p.BeginOutputReadLine();
+                    p.BeginErrorReadLine();
+                    if (p.WaitForExit(10000))
+                        p.WaitForExit(); // flush the asynchronous output
+                    else
+                        p.Kill();
+                }
+                string text;
+                lock (output) { text = output.ToString(); }
+                // ".mp4 -> MP4 if compiled with GPAC or L-SMASH support (lsmash)", "(no)" when not available
+                result = System.Text.RegularExpressions.Regex.IsMatch(text, @"\.mp4\s*->[^\r\n]*\(\s*(lsmash|gpac)\s*\)", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+            }
+            catch
+            {
+                result = false;
+            }
+
+            lock (x264Mp4Lock)
+            {
+                x264Mp4Path = path;
+                x264Mp4Stamp = stamp;
+                x264Mp4Result = result;
+            }
+            return result;
+        }
+
+        /// <summary>
+        /// True when x264 writes the given container itself, so that no mux job is needed for a video only output.
+        /// MKV: always, MP4: only if the x264 build supports it. The external muxer setting disables both.
+        /// </summary>
+        public static bool X264WritesContainerDirectly(ContainerType container)
+        {
+            if (container == null || MainForm.Instance.Settings.UseExternalMuxerX264)
+                return false;
+            if (container == ContainerType.MKV)
+                return true;
+            return container == ContainerType.MP4 && X264CanWriteMp4();
+        }
+
         private static void FixFileNameExtensions(VideoStream video, AudioJob[] audioStreams, ContainerType container)
         {
             AudioEncoderType[] audioCodecs = new AudioEncoderType[audioStreams.Length];
@@ -465,8 +541,16 @@ namespace MeGUI
                     }
                     else if (video.Settings.EncoderType == VideoEncoderType.X264 && type.outputType.ContainerType == ContainerType.MP4)
                     {
-                        video.Output = Path.ChangeExtension(video.Output, ".264");
-                        rawType = VideoType.RAWAVC;
+                        if (audioStreams.Length == 0 && X264WritesContainerDirectly(ContainerType.MP4))
+                        {
+                            // this x264 build writes the MP4 itself: no raw stream, no mux job
+                            video.Output = Path.ChangeExtension(video.Output, type.outputType.Extension);
+                        }
+                        else
+                        {
+                            video.Output = Path.ChangeExtension(video.Output, ".264");
+                            rawType = VideoType.RAWAVC;
+                        }
                     }
                     else if (video.Settings.EncoderType == VideoEncoderType.X265 && (type.outputType.ContainerType == ContainerType.MKV || type.outputType.ContainerType == ContainerType.MP4))
                     {
