@@ -296,6 +296,9 @@
     <Compile Include="core\gui\ARChooser.cs">
       <SubType>UserControl</SubType>
     </Compile>
+    <Compile Include="core\gui\BestSourceIndexWindow.cs">
+      <SubType>Form</SubType>
+    </Compile>
     <Compile Include="core\gui\AudioEncodingComponent.cs">
       <SubType>UserControl</SubType>
     </Compile>
@@ -848,6 +851,8 @@
     </Compile>
     <Compile Include="packages\tools\fileindexer\IndexJob.cs" />
     <Compile Include="packages\tools\fileindexer\FFMSIndexJob.cs" />
+    <Compile Include="packages\tools\fileindexer\BestSourceIndexer.cs" />
+    <Compile Include="packages\tools\fileindexer\BestSourceIndexJob.cs" />
     <Compile Include="packages\tools\fileindexer\FFMSIndexer.cs" />
     <Compile Include="packages\tools\fileindexer\D2VIndexer.cs" />
     <Compile Include="packages\tools\fileindexer\DGIIndexer.cs" />

@@ -49,13 +49,25 @@ namespace MeGUI
 
                 audioEncodingTab1.QueueJob = delegate(AudioJob a)
                 {
-                    MainForm.Instance.Jobs.AddJobsToQueue(a);
+                    QueueAudioJob(a);
                 };
 
                 audioEncodingTab1.AudioContainer = MainForm.Instance.Settings.MainAudioFormat;
             }    
         }
         #endregion
+
+        /// <summary>
+        /// queues an audio job. A BestAudioSource job gets the creation of its index (bsindex.exe) as a job before it.
+        /// </summary>
+        private static void QueueAudioJob(AudioJob job)
+        {
+            BestSourceIndexJob indexJob = BestSourceIndexer.CreateJobForAudio(job);
+            if (indexJob == null)
+                MainForm.Instance.Jobs.AddJobsToQueue(job);
+            else
+                MainForm.Instance.Jobs.AddJobsWithDependencies(new MeGUI.core.details.SequentialChain(indexJob, job), true);
+        }
 
         public void AddTab()
         {
@@ -65,7 +77,7 @@ namespace MeGUI
             a.Dock = System.Windows.Forms.DockStyle.Fill;
             a.QueueJob = delegate(AudioJob aJob)
             {
-                MainForm.Instance.Jobs.AddJobsToQueue(aJob);
+                QueueAudioJob(aJob);
             };
 
             TabPage p = new TabPage("Track " + tabs.Count);
@@ -118,6 +130,16 @@ namespace MeGUI
         {
             foreach (AudioEncodingTab t in tabs)
                 t.Reset();
+        }
+
+        /// <summary>
+        /// opens an audio only file and, when BestSource decodes it, asks for the track and indexes it
+        /// </summary>
+        internal void openAudioFileWithBestSource(string file)
+        {
+            openAudioFile(file);
+            if (tabs.Count > 0 && !tabs[tabs.Count - 1].PrepareBestSource())
+                tabs[tabs.Count - 1].Reset();
         }
 
         internal void openAudioFile(params string[] files)

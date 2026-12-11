@@ -49,6 +49,8 @@ namespace MeGUI
         private PossibleSources sourceType;
         private SourceDetector detector;
         private string indexFile;
+        private bool bestSourceIndexed; // BestSource: the index job is done, the window was reopened for it
+        private int bestSourceTrack = -1; // BestSource: track chosen before the index job was queued
         private int scriptRefresh = 1; // >= 1 enabled; < 1 disabled
         private bool bAllowUpsizing;
         private LogItem _oLog;
@@ -165,6 +167,29 @@ namespace MeGUI
             OpenVideoSource(videoInput, null);
             UpdateEverything(true, true, resize.Checked);
 		}
+
+        /// <summary>
+        /// BestSource: opens the video once its index has been created by the bsindex job
+        /// </summary>
+        public AviSynthWindow(MainForm mainForm, string videoInput, int bestSourceTrack, bool indexed)
+            : this(mainForm)
+        {
+            if (String.IsNullOrEmpty(videoInput))
+                return;
+
+            scriptRefresh--;
+            this.bestSourceIndexed = indexed;
+            this.bestSourceTrack = bestSourceTrack;
+            MeGUI.core.gui.BestSourceIndexWindow.SetVideoTrack(videoInput, bestSourceTrack);
+            indexFile = null;
+            videoOutput.Filename = Path.Combine(FileUtil.GetOutputFolder(videoInput), Path.ChangeExtension(Path.GetFileName(videoInput), ".avs"));
+            sourceType = PossibleSources.bestsource;
+            OpenBestSource(videoInput);
+            SetSourceInterface();
+            UpdateEverything(true, true, resize.Checked);
+            if (MainForm.Instance.Settings.AutoOpenScript)
+                previewButton_Click(true, null);
+        }
 
         public AviSynthWindow(MainForm mainForm, string videoInput, string indexFile)
             : this(mainForm)
@@ -756,6 +781,13 @@ namespace MeGUI
                 catch (Exception)
                 { }
 
+                // several video tracks: let the user pick the one to open
+                int bsTrack;
+                if (bestSourceIndexed)
+                    bsTrack = bestSourceTrack;
+                else if (!MeGUI.core.gui.BestSourceIndexWindow.SelectTrack(this, fileName, true, out bsTrack))
+                    return;
+
                 if (!String.IsNullOrEmpty(MainForm.Instance.Settings.BestSource.Path))
                 {
                     tempAvs = "LoadPlugin(\"" + Path.Combine(Path.GetDirectoryName(MainForm.Instance.Settings.BestSource.Path), "BestSource.dll") + "\")\r\n";
@@ -793,9 +825,26 @@ namespace MeGUI
                 }
                 else tempAvs = string.Format("BSVideoSource(\"{0}\")", fileName);
 
+                string bsCall = "BSVideoSource(\"" + fileName + "\"";
+                int bsPos = tempAvs.IndexOf(bsCall, StringComparison.Ordinal);
+                if (bsPos >= 0)
+                    tempAvs = tempAvs.Insert(bsPos + bsCall.Length, MeGUI.core.gui.BestSourceIndexWindow.TrackArgument(bsTrack));
 
                 if (MainForm.Instance.Settings.AviSynthPlus && MainForm.Instance.Settings.Input8Bit)
                     tempAvs += "\r\nConvertBits(8)";
+
+                // no index yet: create it with a job (bsindex.exe, with progress in the queue). This window is
+                // opened again by the job when it is done, and the script then loads instantly.
+                if (!bestSourceIndexed)
+                {
+                    BestSourceIndexJob indexJob = BestSourceIndexer.CreateJobIfNeeded(fileName, true, bsTrack, 0, true);
+                    if (indexJob != null)
+                    {
+                        MainForm.Instance.Jobs.AddJobsWithDependencies(new MeGUI.core.details.SequentialChain(indexJob), true);
+                        Close();
+                        return;
+                    }
+                }
 
                 avisynthScript.Text = tempAvs;
             }

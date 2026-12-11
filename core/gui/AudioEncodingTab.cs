@@ -65,6 +65,8 @@ namespace MeGUI.core.gui
             get { return audioEncoderProvider; }
         }
 
+        private int bestSourceTrack = -1; // BSAudioSource track argument chosen for the input
+
         private string AudioInput
         {
             get { return audioInput.Filename; }
@@ -159,7 +161,14 @@ namespace MeGUI.core.gui
                 MessageBox.Show("This file cannot be processed", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
             else
+            {
                 openAudioFile(audioInput.Filename);
+                if (!PrepareBestSource())
+                {
+                    audioInput.Filename = String.Empty;
+                    audioOutput.Filename = String.Empty;
+                }
+            }
         }
 
         private bool bInitialStart = true;
@@ -203,8 +212,10 @@ namespace MeGUI.core.gui
                     AudCodecSettings == null)
                     return null;
 
-                return new AudioJob(this.AudioInput, this.AudioOutput, this.cuts.Filename,
+                AudioJob job = new AudioJob(this.AudioInput, this.AudioOutput, this.cuts.Filename,
                     this.AudCodecSettings, (int)delay.Value, null, null);
+                job.BestSourceTrack = bestSourceTrack;
+                return job;
             }
             set
             {
@@ -213,12 +224,14 @@ namespace MeGUI.core.gui
                 AudCodecSettings = value.Settings;
                 cuts.Filename = value.CutFile;
                 delay.Value = value.Delay;
+                bestSourceTrack = value.BestSourceTrack;
             }
         }
 
         #region helper methods
         public void openAudioFile(string fileName)
         {
+            bestSourceTrack = -1;
             AudioInput = fileName;
             delay.Value = PrettyFormatting.getDelayAndCheck(fileName) ?? 0;
 
@@ -236,6 +249,29 @@ namespace MeGUI.core.gui
             AudioOutput = Path.Combine(projectPath, Path.GetFileName(AudioOutput));
             
             audioContainer_SelectedIndexChanged(null, null);         
+        }
+
+        /// <summary>
+        /// BestSource only: lets the user pick the audio track when the input has several ones
+        /// (the index is created by a bsindex job queued before the audio job)
+        /// </summary>
+        /// <returns>false if the user cancelled</returns>
+        internal bool PrepareBestSource()
+        {
+            bestSourceTrack = -1;
+            AudioCodecSettings settings = AudCodecSettings;
+            if (settings == null || settings.PreferredDecoder != AudioDecodingEngine.BestAudioSource
+                || String.IsNullOrEmpty(AudioInput) || !File.Exists(AudioInput)
+                || Path.GetExtension(AudioInput).ToLowerInvariant().Equals(".avs")
+                || String.IsNullOrEmpty(MainForm.Instance.Settings.BestSource.Path))
+                return true;
+
+            int track;
+            if (!BestSourceIndexWindow.SelectTrack(FindForm(), AudioInput, false, out track))
+                return false;
+
+            bestSourceTrack = track;
+            return true;
         }
 
         internal Size FileTypeComboBoxSize

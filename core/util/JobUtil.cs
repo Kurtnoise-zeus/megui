@@ -417,6 +417,9 @@ namespace MeGUI
                     jobList.Add(middlepass);
                 jobList.Add(job);
 
+                // BestSource scripts: create the index first with bsindex.exe, the encoding then opens the source instantly
+                jobList.InsertRange(0, BestSourceIndexer.CreateJobsForScript(movieInput));
+
                 return new SequentialChain(jobList.ToArray());
 			}
 			return null;

@@ -895,7 +895,7 @@ namespace MeGUI
         {
             sbOpen = new StringBuilder();
             bool applyDRC = audioJob.Settings.ApplyDRC ? true : false;
-            sbOpen.Append(VideoUtil.getBestAudioInputLine(audioJob.Input, null, -1, applyDRC));
+            sbOpen.Append(VideoUtil.getBestAudioInputLine(audioJob.Input, null, audioJob.BestSourceTrack, applyDRC));
 
             _log.LogEvent("Trying to open the file with BSAudioSource()", ImageType.Information);
             if (AudioUtil.AVSScriptHasAudio(sbOpen.ToString(), out string strErrorText))

@@ -37,6 +37,7 @@ namespace MeGUI
         private int delay;
         private string language;
         private string name;
+        private int bestSourceTrack = -1;
 
         public AudioJob() : this(null, null, null, null, 0, null, null) { }
 
@@ -94,5 +95,10 @@ namespace MeGUI
         public int Delay { get => delay; set => delay = value; }
         public string Language { get => language; set => language = value; }
         public string Name { get => name; set => name = value; }
+
+        /// <summary>
+        /// BestSource track argument (BSAudioSource track=), -1 for the first audio track
+        /// </summary>
+        public int BestSourceTrack { get => bestSourceTrack; set => bestSourceTrack = value; }
     }
 }

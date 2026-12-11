@@ -729,7 +729,7 @@ namespace MeGUI
                 }
                 else if (iFile.HasAudio)
                 {
-                    audioEncodingComponent1.openAudioFile(file);
+                    audioEncodingComponent1.openAudioFileWithBestSource(file);
                     this.tabControl1.SelectedIndex = 0;
                 }
                 else if (Path.GetExtension(iFile.FileName).ToLowerInvariant().Equals(".avs"))
@@ -1036,6 +1036,7 @@ namespace MeGUI
             PackageSystem.JobProcessors.Register(DGMIndexer.Factory);
             PackageSystem.JobProcessors.Register(DGIIndexer.Factory);
             PackageSystem.JobProcessors.Register(FFMSIndexer.Factory);
+            PackageSystem.JobProcessors.Register(BestSourceIndexer.Factory);
             PackageSystem.JobProcessors.Register(LSMASHIndexer.Factory);
             PackageSystem.JobProcessors.Register(VobSubIndexer.Factory);
             PackageSystem.JobProcessors.Register(MP4FpsMod.Factory);
@@ -1080,6 +1081,7 @@ namespace MeGUI
             PackageSystem.JobPostProcessors.Register(dgmIndexJobPostProcessor.PostProcessor);
             PackageSystem.JobPostProcessors.Register(dgiIndexJobPostProcessor.PostProcessor);
             PackageSystem.JobPostProcessors.Register(ffmsIndexJobPostProcessor.PostProcessor);
+            PackageSystem.JobPostProcessors.Register(bestSourceIndexJobPostProcessor.PostProcessor);
             PackageSystem.JobPostProcessors.Register(lsmashIndexJobPostProcessor.PostProcessor);
             PackageSystem.JobPostProcessors.Register(CleanupJobRunner.DeleteIntermediateFilesPostProcessor);
 

@@ -1009,7 +1009,7 @@ namespace MeGUI
                 script.AppendFormat("{0}(\"{1}\"{2}{3}{4}){5}",
                     ("BSAudioSource"),
                     inputFile,
-                    (track > -1 ? ("track=" + track) : String.Empty),
+                    (track != -1 ? (", track=" + track) : String.Empty),
                     (drc ? ", drc_scale=1" : ", drc_scale=0"),
                     (!String.IsNullOrEmpty(indexFile) ? ", cachepath=\"" + indexFile + "\"" : String.Empty),                    
                     Environment.NewLine);

@@ -253,6 +253,7 @@ namespace MeGUI
                         inputLine = "LoadPlugin(\"" + Path.Combine(Path.GetDirectoryName(MainForm.Instance.Settings.BestSource.Path), "BestSource.dll") + "\")\r\n";
 
                     inputLine += "BSVideoSource(\"" + input + "\"" + ((fpsdetails == true) ? ", fpsnum=" + fpsnum.ToString() + ", fpsden=" + fpsden.ToString() : String.Empty);
+                    inputLine += MeGUI.core.gui.BestSourceIndexWindow.TrackArgument(MeGUI.core.gui.BestSourceIndexWindow.GetVideoTrack(input));
 
                     if (MainForm.Instance.Settings.EnableHwdAVSVideoDec)
                     {
