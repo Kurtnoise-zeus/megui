@@ -443,7 +443,7 @@ namespace MeGUI
         public static readonly ContainerType AVI  = new ContainerType("AVI", "AVI Files", "avi", "avi");
         public static readonly ContainerType M2TS = new ContainerType("M2TS", "M2TS Files", "m2ts", "(bdav)|(mpeg-ts)");
         public static readonly ContainerType MKV  = new ContainerType("MKV", "Matroska Files", "mkv", "matroska");
-        public static readonly ContainerType MP4  = new ContainerType("MP4", "MP4 Files", "mp4", "(mpeg-4)|(3gpp)");
+        public static readonly ContainerType MP4  = new ContainerType("MP4", "MP4 Files", "mp4", "(mpeg-4)|(3gpp)|(^mp4$)|(quicktime)");
         public static readonly ContainerType WEBM = new ContainerType("WEBM", "WebM Files", "webm", "webm");
         public static readonly ContainerType[] Containers = new ContainerType[] { MP4, MKV, AVI, M2TS, WEBM };
 

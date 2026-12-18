@@ -347,6 +347,7 @@ namespace MeGUI
                     _strContainer = info.General[0].Format;
                     if (_strContainer.Contains(" / "))
                         _strContainer = _strContainer.Substring(0, _strContainer.IndexOf(" / "));
+                    _strContainer = NormalizeContainerName(_strContainer);
 
                     cType = GetContainerType(_strContainer);
                     if (cType == null)
@@ -1555,6 +1556,27 @@ namespace MeGUI
             catch (Exception)
             {
                 return null;
+            }
+        }
+
+        /// <summary>
+        /// MediaInfo 26.12 names an ISO base media file after its brand ("MP4", "QuickTime", ...) where older versions
+        /// said "MPEG-4". MeGUI compares the container with "MPEG-4" in many places: keep that name.
+        /// </summary>
+        private static string NormalizeContainerName(string format)
+        {
+            if (String.IsNullOrEmpty(format))
+                return format;
+
+            switch (format.Trim().ToUpperInvariant())
+            {
+                case "MP4":
+                case "QUICKTIME":
+                case "3GPP":
+                case "3GPP2":
+                    return "MPEG-4";
+                default:
+                    return format;
             }
         }
 
