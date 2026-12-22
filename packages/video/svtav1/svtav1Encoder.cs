@@ -157,8 +157,8 @@ namespace MeGUI
                     case svtav1Settings.svtav1TuningModes.VQ: sb.Append("--tune 0 "); break;
                     case svtav1Settings.svtav1TuningModes.PSNR: sb.Append("--tune 1 "); break;
                     case svtav1Settings.svtav1TuningModes.SSIM: sb.Append("--tune 2 "); break;
-                    case svtav1Settings.svtav1TuningModes.SUBJECTIVESSIM: sb.Append("--tune 3 "); break;
-                    case svtav1Settings.svtav1TuningModes.STILLPICTURE: sb.Append("--tune 4 "); break;
+                    case svtav1Settings.svtav1TuningModes.IQ: sb.Append("--tune 3 "); break;
+                    case svtav1Settings.svtav1TuningModes.MSSSIM: sb.Append("--tune 4 "); break;
                     default: break;
                 }
             }
@@ -219,8 +219,11 @@ namespace MeGUI
                     break;
                 case VideoCodecSettings.VideoEncodingMode.quality: // constant quality
                     if (!xs.CustomEncoderOptions.Contains("--crf "))
-                        if (xs.QuantizerCRF != 35)
-                            sb.Append("--rc 0 --crf " + xs.QuantizerCRF.ToString(ci) + " ");
+                    {
+                        // always given: the default value depends on the SVT-AV1 build. Quarter steps.
+                        decimal crf = Math.Round(xs.QuantizerCRF * 4, MidpointRounding.AwayFromZero) / 4;
+                        sb.Append("--rc 0 --crf " + crf.ToString("0.##", ci) + " ");
+                    }
                     break;
             }
 

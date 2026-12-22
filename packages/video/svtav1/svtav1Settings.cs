@@ -38,8 +38,8 @@ namespace MeGUI
           svtav1TuningModes.VQ,
           svtav1TuningModes.PSNR,
           svtav1TuningModes.SSIM,
-          svtav1TuningModes.SUBJECTIVESSIM,
-          svtav1TuningModes.STILLPICTURE
+          svtav1TuningModes.IQ,
+          svtav1TuningModes.MSSSIM
         };
 
         public enum svtav1TuningModes
@@ -52,10 +52,12 @@ namespace MeGUI
             PSNR,
             [EnumTitle("SSIM")]
             SSIM,
-            [EnumTitle("Subjective SSIM")]
-            SUBJECTIVESSIM,
-            [EnumTitle("Still Picture")]
-            STILLPICTURE
+            [EnumTitle("IQ (Image Quality)")]
+            [XmlEnum("SUBJECTIVESSIM")] // tune 3: name kept in the XML for the existing profiles
+            IQ,
+            [EnumTitle("MS-SSIM")]
+            [XmlEnum("STILLPICTURE")]   // tune 4: name kept in the XML for the existing profiles
+            MSSSIM
         };
 
         public override void setAdjustedNbThreads(int nbThreads)

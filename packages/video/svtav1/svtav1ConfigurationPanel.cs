@@ -85,7 +85,7 @@ namespace MeGUI.packages.video.svtav1
                     }
                     break;
 
-                case svtav1Settings.svtav1TuningModes.SUBJECTIVESSIM:
+                case svtav1Settings.svtav1TuningModes.IQ:
                     {
 
                     }
@@ -117,11 +117,10 @@ namespace MeGUI.packages.video.svtav1
 
                 if (svtEncodingMode.SelectedIndex == (int)VideoCodecSettings.VideoEncodingMode.quality) // crf
                 {
-                    svtBitrateQuantizer.Maximum = 63;
+                    svtBitrateQuantizer.Maximum = 70;
                     svtBitrateQuantizer.Minimum = 1;
-                    svtBitrateQuantizer.Value = (int)svtBitrateQuantizer.Value; // makes sure it is an integer
-                    svtBitrateQuantizer.DecimalPlaces = 0;
-                    svtBitrateQuantizer.Increment = 1;
+                    svtBitrateQuantizer.DecimalPlaces = 2;
+                    svtBitrateQuantizer.Increment = 0.25M;
                 }
                 else // qp
                 {
@@ -381,7 +380,7 @@ namespace MeGUI.packages.video.svtav1
         {
             // Main Tab
             this.svtEncodingMode.SelectedIndex = (int)VideoCodecSettings.VideoEncodingMode.quality;
-            this.svtBitrateQuantizer.Value = 35;
+            this.svtBitrateQuantizer.Value = 30;
             this.svtTunes.SelectedIndex = 0;
             this.tbsvtPresets.Value = 10;
             this.chSvt10Bits.Checked = false;
