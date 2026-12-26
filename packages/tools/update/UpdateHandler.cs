@@ -617,13 +617,11 @@ namespace MeGUI
                     else
                         strText = "MeGUI cannot find " + file.DisplayName + " on your system or it is outdated.\nDue to the licensing the component is not included on the MeGUI update server.\n\nTherefore please download the file on your own, extract & compile it and set the path to the executable in the MeGUI settings\n(\"Settings\\External Program Settings\").\n\nWould you like to download it now?";
 
+                    // neither a success nor a failure: MeGUI does not install anything here
                     if (MessageBox.Show(strText, "Component not found", MessageBoxButtons.YesNo, MessageBoxIcon.Information) == DialogResult.Yes)
-                    {
                         System.Diagnostics.Process.Start(file.AvailableVersion.Web);
-                        succeededFiles.Add(file);
-                    }
-                    else
-                        failedFiles.Add(file);
+                    AddTextToLog(string.Format("{0} has to be downloaded manually: {1}", file.DisplayName, file.AvailableVersion.Web), ImageType.Information, true);
+                    file.DownloadChecked = false;
                 }
                 else
                 {
@@ -1218,8 +1216,10 @@ namespace MeGUI
                 file.AvailableVersion = availableFile;
             }
 
-            if ((!file.isAvailable() && (pSettings == null || pSettings.UpdateAllowed()))
-                || (file.AllowUpdate && file.HasAvailableVersion && (pSettings == null || pSettings.UpdateAllowed())))
+            // manual downloads are never selected automatically, otherwise they are asked for again and again (#110)
+            if (!UpdateCacher.IsManualDownload(file.Name)
+                && ((!file.isAvailable() && (pSettings == null || pSettings.UpdateAllowed()))
+                    || (file.AllowUpdate && file.HasAvailableVersion && (pSettings == null || pSettings.UpdateAllowed()))))
                 file.DownloadChecked = true;
 
             if (!fileAlreadyAdded)

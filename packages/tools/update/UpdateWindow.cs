@@ -249,7 +249,8 @@ namespace MeGUI
                 else if (!this.isAvailable())
                 {
                     status.Text = EnumProxy.Create(PackageStatus.Reinstall).ToString();
-                    this.DownloadChecked = this.AllowUpdate = true;
+                    if (!UpdateCacher.IsManualDownload(this.name))
+                        this.DownloadChecked = this.AllowUpdate = true;
                 }
                 else if (!HasAvailableVersion)
                 {
@@ -825,8 +826,8 @@ namespace MeGUI
 
                 if (!bShowAllFiles)
                 {
-                    
-                    if (file.DownloadChecked)
+                    // a missing manual download is listed but not selected
+                    if (file.DownloadChecked || (UpdateCacher.IsManualDownload(file.Name) && !file.isAvailable()))
                         AddToListview(file.CreateListViewItem());
                 }
                 else
@@ -897,6 +898,7 @@ namespace MeGUI
                 file.DownloadChecked = false;
 
             if (e.NewValue == CheckState.Unchecked
+                && !UpdateCacher.IsManualDownload(itm.Name) // can stay unselected even if missing
                 && itm.SubItems["Status"].Text.Equals(EnumProxy.Create(PackageStatus.Reinstall).ToString()))
             {
                 ProgramSettings pSettings = UpdateCacher.GetPackage(itm.Name);

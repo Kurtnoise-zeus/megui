@@ -295,12 +295,21 @@ namespace MeGUI
             return false;
         }
 
+        /// <summary>
+        /// Returns whether the package cannot be downloaded from the update server (licensing).
+        /// The user has to download it on his own, therefore it must not be requested automatically (#110)
+        /// </summary>
+        public static bool IsManualDownload(string package)
+        {
+            return package == "fdkaac" || package == "neroaacenc";
+        }
+
         public static bool IsComponentMissing()
         {
             ArrayList arrPath = new ArrayList();
             foreach (ProgramSettings pSettings in MainForm.Instance.ProgramSettings)
             {
-                if (!pSettings.UpdateAllowed())
+                if (!pSettings.UpdateAllowed() || IsManualDownload(pSettings.Name))
                     continue;
                 arrPath.AddRange(pSettings.Files);
             }
